@@ -90,6 +90,17 @@ export type Notification = {
   id: string; user_id: string; organisation_id: string | null; kind: NotificationKind; title: string; body: string | null;
   href: string | null; dedupe_key: string | null; read_at: string | null; created_at: string;
 };
+export type AirspaceData = {
+  id: string; source: string; source_ref: string | null; country_code: string; category: string; name: string;
+  lower_limit_m: number | null; upper_limit_m: number | null; geometry: Json; valid_from: string | null; valid_to: string | null;
+  effective_cycle: string | null; licence: string | null; retrieved_at: string; created_at: string;
+  min_lat: number | null; min_lon: number | null; max_lat: number | null; max_lon: number | null;
+};
+export type NotamRow = {
+  id: string; source: string; notam_id: string; country_code: string; q_code: string | null; latitude: number | null; longitude: number | null;
+  radius_nm: number | null; lower_limit_ft: number | null; upper_limit_ft: number | null; valid_from: string | null; valid_to: string | null;
+  raw_text: string; retrieved_at: string; created_at: string;
+};
 export type IntegrationStatus = {
   key: string; label: string; configured: boolean; last_success_at: string | null; last_error_at: string | null;
   last_error: string | null; stale_after: string; updated_at: string;
@@ -111,6 +122,8 @@ export type Database = {
       flight_locations: Table<FlightLocation, "organisation_id" | "name" | "latitude" | "longitude">;
       flight_checks: Table<FlightCheck, "organisation_id" | "latitude" | "longitude" | "planned_start" | "outcome" | "data_mode">;
       notifications: Table<Notification, "user_id" | "kind" | "title">;
+      airspace_data: Table<AirspaceData, "source" | "category" | "name" | "geometry" | "retrieved_at">;
+      notams: Table<NotamRow, "source" | "notam_id" | "raw_text" | "retrieved_at">;
       integration_status: Table<IntegrationStatus, "key" | "label">;
     };
     Views: { [_ in never]: never };

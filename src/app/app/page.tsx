@@ -264,18 +264,20 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
                   {data.missions.map((m) => {
                     const d = m.scheduled_start ? new Date(m.scheduled_start) : null;
                     return (
-                      <li key={m.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/50 p-3">
+                      <li key={m.id}>
+                        <Link href={sample ? "/app/missions" : `/app/missions/${m.id}`} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/50 p-3 hover:border-line-strong">
                         <div className="flex w-11 shrink-0 flex-col items-center rounded-lg border border-line bg-surface py-1">
-                          <span className="text-[10px] uppercase text-subtle">{d?.toLocaleDateString("en-GB", { month: "short" })}</span>
-                          <span className="text-[16px] font-semibold leading-tight tabular-nums">{d?.getDate()}</span>
+                          <span className="text-[10px] uppercase text-subtle">{d?.toLocaleDateString("en-GB", { month: "short", timeZone: "Europe/London" })}</span>
+                          <span className="text-[16px] font-semibold leading-tight tabular-nums">{d?.toLocaleDateString("en-GB", { day: "numeric", timeZone: "Europe/London" })}</span>
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[13.5px] font-medium">{m.name}</p>
                           <p className="truncate text-[12px] text-muted">
-                            {d?.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · {m.location_label ?? "No location"} · {droneName(m.drone_id)}
+                            {d?.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} · {m.location_label ?? "No location"} · {droneName(m.drone_id)}
                           </p>
                         </div>
                         <Badge tone={m.status === "planned" ? "brand" : "neutral"}>{m.status === "planned" ? "Planned" : "Draft"}</Badge>
+                        </Link>
                       </li>
                     );
                   })}

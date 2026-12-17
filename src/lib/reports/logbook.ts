@@ -34,7 +34,7 @@ export function logbookCsv({ flights, droneNames }: Ctx) {
 }
 
 /** Standard PDF fonts only cover WinAnsi; replace anything else. */
-function safe(text: string, font: PDFFont) {
+export function safe(text: string, font: PDFFont) {
   return [...text]
     .map((ch) => {
       try {

@@ -38,6 +38,15 @@ npm run dev
 
 Verification and password-reset emails are caught by Mailpit at http://127.0.0.1:54324.
 
+## Aviation data
+
+Airspace and NOTAM checks use licensed data you import yourself; none is bundled. See [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md):
+
+```bash
+npm run import:aviation -- airspace airspace.geojson --source "<source>" --licence "<agreement ref>" --cycle <AIRAC>
+npm run import:aviation -- notams notams.json --source "<source>" --licence "<agreement ref>"
+```
+
 ## Checks
 
 ```bash

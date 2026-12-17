@@ -23,7 +23,23 @@ _Last reviewed: 17 December 2026_
 
 Sources consulted: CAA airspace restrictions guidance (caa.co.uk), NATS UAS restriction datasets listing (opennetzero.org).
 
-Stage 2 status: no source is connected. `src/lib/providers/aviation.ts` defines the provider interface. With no provider, airspace and NOTAM sections report **Not checked** and the overall result is **Live checks unavailable**. They are never reported as clear. The demo workspace uses a provider whose findings are all prefixed `SAMPLE:` and say they are not about the chosen location.
+### How licensed data gets into FlightDesk (Stage 3)
+
+No source is connected yet. Once you hold a licence, load the data with the import script (it uses the server-only secret key):
+
+```bash
+npm run import:aviation -- airspace airspace.geojson --source "NATS UK AIS" --licence "<agreement ref>" --cycle 2601 --valid-from 2026-01-22 --valid-to 2026-02-19
+npm run import:aviation -- notams notams.json --source "<provider>" --licence "<agreement ref>"
+```
+
+- The file format is documented at the top of `scripts/import-aviation.mjs`. Every record is validated (category, name, closed polygons or circles with a radius, limits, dates); if any record fails, nothing is written and the error is recorded in `integration_status`.
+- A successful load marks `uk-airspace` / `uk-notam` as configured and fresh. The flight checker then reads that data (`src/lib/providers/aviation.ts`, evaluated in `src/lib/aviation/evaluate.ts`).
+- **Freshness:** airspace data older than 28 days (one AIRAC cycle) or NOTAM data older than 3 hours is not used; those sections show **Not checked** with the reason. Records outside their validity period are ignored.
+- **Findings:** inside a Flight Restriction Zone, prohibited, restricted, danger area or RA(T) at an overlapping height → **Restriction identified**. Inside other airspace (CTR, ATZ, TRA) → **Caution**. Restrictive airspace within 1 km → **Caution** (a reporting distance, not a legal buffer). Airspace starting above the planned height → info. NOTAMs covering the location during the flight window → **Caution**, with their full text.
+- **No identified restriction in the available data** is only possible when both airspace and NOTAM data are live and fresh, and the wording still says it is not a permission to fly.
+- Users can read the data but only the service role can write it (RLS). Set `AVIATION_DATA=off` to switch live lookups off.
+
+Without data, airspace and NOTAM sections report **Not checked** and the overall result is **Live checks unavailable**. The demo workspace uses a provider whose findings are all prefixed `SAMPLE:`.
 
 ## Weather
 

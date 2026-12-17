@@ -34,3 +34,18 @@
 - Demo workspace pages: sample labelling, no horizontal overflow at 360px.
 
 **Not yet connected**: live UK airspace and NOTAM data (Stage 3). Open-Meteo, postcodes.io and OpenFreeMap have not been called from the build environment; their parsers are tested against documented response formats.
+
+## Stage 3 — complete (17 December 2026)
+
+**Built**
+- Mission planner (Pro, enforced by RLS): drafts and planned missions with place, UK time, duration, height, aircraft, objectives, notes and an editable checklist (starter list provided, clearly not a substitute for an operations manual). Upcoming / drafts / past views grouped by day. Mission page with map, checklist ticking, pre-flight check linked to the mission, warnings when a check is too early or the mission time has changed, cancel / draft / plan / delete, and "Complete and log flight", which creates a linked logbook entry to review.
+- Aviation data: import script with validation for licensed airspace (GeoJSON) and NOTAM data; bounding-box lookups; point-in-polygon, circle and distance checks; vertical limits and validity periods; data freshness rules. Flight checker and briefings use the data automatically once loaded and fresh.
+- Briefings: PDF export for a flight check and a full mission briefing (mission, check sections, sources, checklist, disclaimer). Pro and above, refused by the server on Free.
+- Dashboard upcoming missions link to each mission.
+
+**Verified**
+- 49 unit tests, including geometry, airspace and NOTAM evaluation, freshness and import validation.
+- Migrations apply from scratch (`supabase db reset`); RLS smoke test passes.
+- Browser end-to-end test against local Supabase with fictional test data: Free blocked in UI and database; users can't write aviation data; mission validation; checklist persistence; checks with no data, with imported data (FRZ restriction and NOTAM caution), and with out-of-date NOTAM data (not used); PDFs; completion to logbook; draft rules; delete. Stage 2 end-to-end test re-run and passing. No horizontal overflow at 360px on the new pages.
+
+**Not yet connected**: a licensed UK airspace and NOTAM source. No data is bundled.

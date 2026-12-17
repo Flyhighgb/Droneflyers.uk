@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, RotateCw } from "lucide-react";
+import { ArrowLeft, FileDown, Lock, RotateCw } from "lucide-react";
+import { hasFeature } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { PageBody, PageHeader } from "@/components/app/page-header";
 import { BriefingView } from "@/components/flight-check/briefing-view";
@@ -39,11 +40,31 @@ export default async function FlightCheckPage({ params }: PageProps<"/app/flight
         title={check.location_label ?? "Flight briefing"}
         description={`Briefing for ${formatUkTime(check.planned_start, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} UK time. Results reflect the data available when the check ran.`}
         actions={
-          <Button asChild variant="secondary" size="sm">
-            <Link href={`/app/flight-checker?${rerun}`}>
-              <RotateCw /> Check again
-            </Link>
-          </Button>
+          <>
+            {hasFeature(ws.tier, "advanced_briefings") ? (
+              <Button asChild variant="secondary" size="sm">
+                <a href={`/app/flight-checker/${check.id}/pdf`} download>
+                  <FileDown /> PDF
+                </a>
+              </Button>
+            ) : (
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/pricing">
+                  <Lock /> PDF with Pro
+                </Link>
+              </Button>
+            )}
+            {check.mission_id && (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={`/app/missions/${check.mission_id}`}>Mission</Link>
+              </Button>
+            )}
+            <Button asChild variant="secondary" size="sm">
+              <Link href={`/app/flight-checker?${rerun}`}>
+                <RotateCw /> Check again
+              </Link>
+            </Button>
+          </>
         }
       />
       <div className="mt-6">

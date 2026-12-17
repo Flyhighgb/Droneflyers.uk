@@ -50,3 +50,8 @@ export function middayUtc(date: string) {
 export function nextHourUk() {
   return utcToZoned(new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000));
 }
+
+/** Current time in ms (wrapped so server components can read the clock explicitly). */
+export function nowMs() {
+  return Date.now();
+}

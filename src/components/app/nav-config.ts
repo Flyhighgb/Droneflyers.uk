@@ -41,7 +41,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/app/flight-checker", label: "Flight Checker", icon: MapPinned, keywords: ["airspace", "frz", "notam", "check"] },
       { href: "/app/weather", label: "Weather", icon: CloudSun, keywords: ["wind", "forecast"] },
-      { href: "/app/missions", label: "Missions", icon: CalendarRange, feature: "missions", stage: 3, keywords: ["plan", "calendar"] },
+      { href: "/app/missions", label: "Missions", icon: CalendarRange, feature: "missions", keywords: ["plan", "calendar", "briefing"] },
       { href: "/app/logbook", label: "Logbook", icon: BookOpen, keywords: ["flights", "hours", "log"] },
     ],
   },

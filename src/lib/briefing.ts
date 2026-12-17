@@ -89,7 +89,7 @@ function section(key: SectionKey, title: string, items: BriefingItem[]): Briefin
 
 function fromLookup(l: AviationLookup, emptyTitle: string): BriefingItem[] {
   if (l.status === "unavailable") return [{ status: "unavailable", title: "Not checked: data not connected", detail: l.reason, link: REFERENCE_LINKS.ais }];
-  if (!l.findings.length) return [{ status: "clear", title: emptyTitle, detail: `Based on ${l.source.name}, retrieved ${l.source.retrievedAt}.` }];
+  if (!l.findings.length) return [{ status: "clear", title: emptyTitle, detail: `Based on ${l.source.name}, updated ${formatUkTime(l.source.retrievedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} UK time. Data can be incomplete: confirm with official sources.` }];
   return l.findings.map((f) => ({ status: f.status, title: f.title, detail: f.detail }));
 }
 
@@ -187,8 +187,8 @@ export function buildBriefing(input: BriefingInput): Briefing {
       const prefix = f.mode === "demo" ? "SAMPLE: " : "";
       wxItems.push({
         status: "info",
-        title: `${prefix}${describeWeatherCode(h.weatherCode)}, ${h.tempC ?? "–"}°C`,
-        detail: `Wind ${h.windKmh ?? "–"} km/h ${compass(h.windDir)}, gusts ${h.gustKmh ?? "–"} km/h, ${h.precipProb ?? "–"}% chance of precipitation.`,
+        title: `${prefix}${describeWeatherCode(h.weatherCode)}, ${h.tempC == null ? "–" : Math.round(h.tempC * 10) / 10}°C`,
+        detail: `Wind ${h.windKmh == null ? "–" : Math.round(h.windKmh)} km/h ${compass(h.windDir)}, gusts ${h.gustKmh == null ? "–" : Math.round(h.gustKmh)} km/h, ${h.precipProb ?? "–"}% chance of precipitation.`,
       });
       if (assessment)
         wxItems.push({

@@ -57,7 +57,14 @@ export function FlightMap({
         m.on("error", () => {
           if (!m.isStyleLoaded()) setFailed(true);
         });
-        m.on("load", () => setReady(true));
+        m.on("load", () => {
+          m.resize();
+          setReady(true);
+        });
+        // Keep the canvas sized to its container as layouts settle.
+        const ro = new ResizeObserver(() => m.resize());
+        ro.observe(el.current);
+        m.once("remove", () => ro.disconnect());
         m.on("click", (e) => pickRef.current?.(Math.round(e.lngLat.lat * 1e5) / 1e5, Math.round(e.lngLat.lng * 1e5) / 1e5));
         marker.current = new maplibregl.Marker({ color: "#3d7cff" });
         map.current = m;
@@ -78,7 +85,8 @@ export function FlightMap({
       return;
     }
     marker.current.setLngLat([lon, lat]).addTo(m);
-    m.easeTo({ center: [lon, lat], zoom: Math.max(m.getZoom(), 12), duration: 600 });
+    if (ready) m.easeTo({ center: [lon, lat], zoom: Math.max(m.getZoom(), 12), duration: 600 });
+    else m.jumpTo({ center: [lon, lat], zoom: 12 });
   }, [lat, lon, ready]);
 
   useEffect(() => {

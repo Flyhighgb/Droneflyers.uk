@@ -9,7 +9,7 @@ import { middayUtc, utcToZoned } from "@/lib/time";
 import type { Workspace } from "@/lib/workspace";
 import type { FlightCheck } from "@/lib/supabase/types";
 
-export type CheckRequest = { lat: number; lon: number; label: string; plannedStart: Date; heightM: number; droneId: string | null };
+export type CheckRequest = { lat: number; lon: number; label: string; plannedStart: Date; heightM: number; droneId: string | null; durationMin?: number | null };
 
 export async function runFlightCheck(ws: Workspace, req: CheckRequest): Promise<Briefing> {
   const demo = ws.mode === "demo";
@@ -17,8 +17,8 @@ export async function runFlightCheck(ws: Workspace, req: CheckRequest): Promise<
   const drones = await listDroneOptions(ws);
   const aircraft = drones.find((d) => d.id === req.droneId) ?? null;
   const [airspace, temporary, wx] = await Promise.all([
-    provider.airspace(req.lat, req.lon, req.heightM, req.plannedStart),
-    provider.temporary(req.lat, req.lon, req.heightM, req.plannedStart),
+    provider.airspace(req.lat, req.lon, req.heightM, req.plannedStart, req.durationMin ?? 60),
+    provider.temporary(req.lat, req.lon, req.heightM, req.plannedStart, req.durationMin ?? 60),
     getForecast(req.lat, req.lon, { demo, days: 14 }),
   ]);
   return buildBriefing({

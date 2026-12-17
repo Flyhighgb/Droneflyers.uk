@@ -13,6 +13,7 @@ import { listLocations } from "@/lib/data/locations";
 import { listDroneOptions } from "@/lib/data/drones";
 import { recentChecks } from "@/lib/data/flight-checks";
 import { runFlightCheck } from "@/lib/flight-check";
+import { aviationStatus } from "@/lib/providers/aviation";
 import { OUTCOME_COPY, OUTCOME_TONE } from "@/lib/briefing";
 import { locationFromParams } from "@/lib/location";
 import { formatUkTime, nextHourUk, todayUk, zonedToUtc } from "@/lib/time";
@@ -25,8 +26,10 @@ const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : u
 export default async function FlightCheckerPage({ searchParams }: PageProps<"/app/flight-checker">) {
   const sp = await searchParams;
   const ws = await getWorkspace();
-  const [{ locations, canSave, limitNote }, drones, history] = await Promise.all([listLocations(ws), listDroneOptions(ws), recentChecks(ws, 10)]);
   const demo = ws.mode === "demo";
+  const [{ locations, canSave, limitNote }, drones, history, data] = await Promise.all([listLocations(ws), listDroneOptions(ws), recentChecks(ws, 10), aviationStatus({ demo })]);
+  const allLive = !!data && data.airspace.live && data.notam.live;
+  const someLive = !!data && (data.airspace.live || data.notam.live);
 
   const nextHour = nextHourUk();
   const date = /^\d{4}-\d{2}-\d{2}$/.test(str(sp.date) ?? "") ? str(sp.date)! : nextHour.date;
@@ -45,12 +48,24 @@ export default async function FlightCheckerPage({ searchParams }: PageProps<"/ap
         eyebrow={demo ? <DataBadge mode="demo" /> : undefined}
         title="Flight checker"
         description="A pre-flight briefing for a place and time: airspace, temporary restrictions, permissions, operational requirements and weather."
-        actions={<DataBadge mode={demo ? "demo" : "offline"} label={demo ? "Sample aviation data" : "Live airspace data not connected"} />}
+        actions={
+          <DataBadge
+            mode={demo ? "demo" : allLive ? "live" : "offline"}
+            label={demo ? "Sample aviation data" : allLive ? "Live aviation data" : someLive ? (data!.airspace.live ? "NOTAM data not connected" : "Airspace data not connected") : "Live airspace data not connected"}
+          />
+        }
       />
 
-      {!demo && (
+      {data && !allLive && (
         <p className="mt-4 rounded-xl border border-line-strong bg-surface-2 px-4 py-3 text-[13px] leading-relaxed text-ink-2">
-          Live airspace, Flight Restriction Zone and NOTAM checks are not yet operational. Checks you run now record the weather, daylight and operational requirements, and clearly mark airspace as not checked.
+          {someLive
+            ? `${data.airspace.live ? "Airspace data is live" : "NOTAM data is live"}, but ${data.airspace.live ? "NOTAM and temporary restriction" : "airspace and Flight Restriction Zone"} checks are not operational: ${(data.airspace.live ? data.notam.reason : data.airspace.reason) ?? ""} Those sections are marked as not checked.`
+            : "Live airspace, Flight Restriction Zone and NOTAM checks are not yet operational. Checks you run now record the weather, daylight and operational requirements, and clearly mark airspace as not checked."}
+        </p>
+      )}
+      {data && allLive && (
+        <p className="mt-4 text-[12.5px] text-subtle">
+          Airspace data updated {formatUkTime(data.airspace.updatedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, NOTAMs updated {formatUkTime(data.notam.updatedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (UK time).
         </p>
       )}
 

@@ -1,10 +1,13 @@
 import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { checkFreshness, evaluateAirspace, evaluateNotams, type AirspaceRecord, type NotamRecord } from "@/lib/aviation/evaluate";
 
 /**
  * UK aviation data providers (airspace, Flight Restriction Zones, NOTAMs and
- * temporary restrictions). No licensed live source is connected yet, so the
- * live provider reports "unavailable" — it never reports "clear". The demo
- * provider returns obviously fictional findings for the demo workspace.
+ * temporary restrictions). The live provider reads licensed data imported
+ * into the database; while none is loaded, or it is out of date, it reports
+ * "unavailable" — never "clear". The demo provider returns obviously
+ * fictional findings for the demo workspace.
  */
 export type AviationFinding = { status: "clear" | "caution" | "restriction" | "info"; title: string; detail: string };
 export type AviationLookup =
@@ -14,8 +17,8 @@ export type AviationLookup =
 export interface AviationProvider {
   id: string;
   mode: "live" | "demo";
-  airspace(lat: number, lon: number, heightM: number, at: Date): Promise<AviationLookup>;
-  temporary(lat: number, lon: number, heightM: number, at: Date): Promise<AviationLookup>;
+  airspace(lat: number, lon: number, heightM: number, at: Date, durationMin?: number): Promise<AviationLookup>;
+  temporary(lat: number, lon: number, heightM: number, at: Date, durationMin?: number): Promise<AviationLookup>;
 }
 
 const notConnected: AviationProvider = {
@@ -53,6 +56,101 @@ const demo: AviationProvider = {
   },
 };
 
+/**
+ * Licensed data loaded into airspace_data / notams by scripts/import-aviation.ts.
+ * Used only while integration_status says the load is configured and fresh;
+ * otherwise the lookup is reported as unavailable.
+ */
+const NEARBY_DEG = 0.05; // ~5 km prefilter around the point; exact distances are computed in evaluate.ts
+
+async function status(key: string) {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data } = await supabase.from("integration_status").select("configured, last_success_at, stale_after").eq("key", key).maybeSingle();
+  if (!data) return null;
+  return { configured: data.configured, last_success_at: data.last_success_at, stale_after_ms: intervalMs(data.stale_after) };
+}
+
+const database: AviationProvider = {
+  id: "database",
+  mode: "live",
+  async airspace(lat, lon, heightM, at, durationMin = 60) {
+    const fresh = checkFreshness(await status("uk-airspace"), new Date(), "airspace");
+    if (!fresh.ok) return { status: "unavailable", reason: fresh.reason };
+    const supabase = (await createClient())!;
+    const { data, error } = await supabase
+      .from("airspace_data")
+      .select("id, source, category, name, lower_limit_m, upper_limit_m, geometry, valid_from, valid_to, effective_cycle, licence, retrieved_at")
+      .lte("min_lat", lat + NEARBY_DEG)
+      .gte("max_lat", lat - NEARBY_DEG)
+      .lte("min_lon", lon + NEARBY_DEG * 2)
+      .gte("max_lon", lon - NEARBY_DEG * 2)
+      .limit(500);
+    if (error) return { status: "unavailable", reason: "The airspace data couldn't be read. Try again shortly." };
+    const rows = data ?? [];
+    const findings = evaluateAirspace(rows as unknown as AirspaceRecord[], { lat, lon, heightM, start: at, end: new Date(at.getTime() + durationMin * 60_000) });
+    const src = await sourceInfo("uk-airspace", rows[0]);
+    return { status: "ok", findings, source: src };
+  },
+  async temporary(lat, lon, heightM, at, durationMin = 60) {
+    const fresh = checkFreshness(await status("uk-notam"), new Date(), "NOTAM");
+    if (!fresh.ok) return { status: "unavailable", reason: fresh.reason };
+    const supabase = (await createClient())!;
+    const end = new Date(at.getTime() + durationMin * 60_000);
+    const { data, error } = await supabase
+      .from("notams")
+      .select("id, source, notam_id, q_code, latitude, longitude, radius_nm, lower_limit_ft, upper_limit_ft, valid_from, valid_to, raw_text, retrieved_at")
+      .or(`valid_to.is.null,valid_to.gte.${at.toISOString()}`)
+      .gte("latitude", lat - 1)
+      .lte("latitude", lat + 1)
+      .limit(1000);
+    if (error) return { status: "unavailable", reason: "The NOTAM data couldn't be read. Try again shortly." };
+    const findings = evaluateNotams((data ?? []) as NotamRecord[], { lat, lon, heightM, start: at, end });
+    const src = await sourceInfo("uk-notam", data?.[0]);
+    return { status: "ok", findings, source: src };
+  },
+};
+
+async function sourceInfo(key: string, row?: { source?: string; licence?: string | null; retrieved_at?: string; effective_cycle?: string | null } | null) {
+  const supabase = (await createClient())!;
+  const { data } = await supabase.from("integration_status").select("last_success_at").eq("key", key).maybeSingle();
+  const kind = key === "uk-airspace" ? "Airspace" : "NOTAMs";
+  return {
+    name: row?.source ? `${kind}: ${row.source}${row.effective_cycle ? `, cycle ${row.effective_cycle}` : ""}` : `${kind}: no records near this location`,
+    url: "",
+    licence: row?.licence ?? "See data agreement",
+    retrievedAt: data?.last_success_at ?? row?.retrieved_at ?? new Date().toISOString(),
+  };
+}
+
+/** Postgres interval text ("28 days", "03:00:00", "1 day 02:00:00") to milliseconds. */
+export function intervalMs(v: string | null | undefined): number {
+  if (!v) return 24 * 3_600_000;
+  let ms = 0;
+  const days = v.match(/(-?\d+)\s+days?/);
+  if (days) ms += Number(days[1]) * 86_400_000;
+  const hms = v.match(/(\d+):(\d{2}):(\d{2})/);
+  if (hms) ms += (Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3])) * 1000;
+  return ms || 24 * 3_600_000;
+}
+
 export function getAviationProvider(opts: { demo: boolean }): AviationProvider {
-  return opts.demo ? demo : notConnected;
+  if (opts.demo) return demo;
+  return process.env.AVIATION_DATA === "off" ? notConnected : database;
+}
+
+export type AviationStatus = { airspace: { live: boolean; reason?: string; updatedAt: string | null }; notam: { live: boolean; reason?: string; updatedAt: string | null } };
+
+/** Whether each aviation data type is currently live (configured and fresh), for page labels. */
+export async function aviationStatus(opts: { demo: boolean }): Promise<AviationStatus | null> {
+  if (opts.demo) return null;
+  if (process.env.AVIATION_DATA === "off") return { airspace: { live: false, updatedAt: null }, notam: { live: false, updatedAt: null } };
+  const [a, n] = await Promise.all([status("uk-airspace"), status("uk-notam")]);
+  const now = new Date();
+  const fa = checkFreshness(a, now, "airspace");
+  const fn = checkFreshness(n, now, "NOTAM");
+  return {
+    airspace: { live: fa.ok, reason: fa.ok ? undefined : fa.reason, updatedAt: a?.last_success_at ?? null },
+    notam: { live: fn.ok, reason: fn.ok ? undefined : fn.reason, updatedAt: n?.last_success_at ?? null },
+  };
 }

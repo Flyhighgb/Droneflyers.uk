@@ -11,11 +11,7 @@ import { hasFeature, minTierFor } from "@/lib/plans";
 export const MODULE_COPY: Record<string, { summary: string; coming: string[]; why: string }> = {
 
 
-  "/app/missions": {
-    summary: "Plan missions with location, aircraft, time, height, duration, objectives, notes, flight check, weather review and pre-flight checklist.",
-    coming: ["Calendar, list and map views", "Duplicate, complete and cancel missions", "Create logbook entries from completed missions"],
-    why: "Ships in Stage 3, alongside live aviation data, so mission briefings use real checks rather than placeholders.",
-  },
+
 
 
   "/app/batteries": {

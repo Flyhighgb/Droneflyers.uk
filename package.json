@@ -14,7 +14,8 @@
     "db:reset": "supabase db reset",
     "postinstall": "node scripts/copy-maplibre-worker.mjs",
     "predev": "node scripts/copy-maplibre-worker.mjs",
-    "prebuild": "node scripts/copy-maplibre-worker.mjs"
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
+    "import:aviation": "node --env-file=.env.local scripts/import-aviation.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

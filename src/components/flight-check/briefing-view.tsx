@@ -114,7 +114,7 @@ export function BriefingView({ briefing: b, meta }: { briefing: Briefing; meta: 
                 <dt className="text-subtle">Location</dt>
                 <dd className="text-ink-2">
                   {meta.label}
-                  <span className="block tabular-nums text-subtle">{formatCoords(meta.lat, meta.lon)}</span>
+                  {meta.label !== formatCoords(meta.lat, meta.lon) && <span className="block tabular-nums text-subtle">{formatCoords(meta.lat, meta.lon)}</span>}
                 </dd>
                 <dt className="text-subtle">Planned</dt>
                 <dd className="text-ink-2">{formatUkTime(meta.plannedStart, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} UK</dd>
