@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   FlightDesk design tokens
+   Dark aviation surfaces, electric blue + cyan accents, restrained status
+   colours. Every colour used in the product should come from here.
+------------------------------------------------------------------- */
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Surfaces (dark) */
+  --color-canvas: #060a13;
+  --color-surface: #0a101c;
+  --color-surface-2: #0e1625;
+  --color-surface-3: #131d30;
+  --color-elevated: #172238;
+
+  /* Lines */
+  --color-line: rgb(148 163 184 / 0.11);
+  --color-line-strong: rgb(148 163 184 / 0.2);
+
+  /* Text */
+  --color-ink: #f2f5fa;
+  --color-ink-2: #c4cddb;
+  --color-muted: #8b97ab;
+  --color-subtle: #5f6b80;
+
+  /* Accents */
+  --color-brand: #3d7cff;
+  --color-brand-strong: #2a67f0;
+  --color-brand-soft: rgb(61 124 255 / 0.14);
+  --color-cyan: #2dd4ee;
+  --color-cyan-soft: rgb(45 212 238 / 0.12);
+
+  /* Status — reserved for state, always paired with an icon + label */
+  --color-ok: #34d399;
+  --color-ok-soft: rgb(52 211 153 / 0.12);
+  --color-caution: #fbbf24;
+  --color-caution-soft: rgb(251 191 36 / 0.12);
+  --color-danger: #f87171;
+  --color-danger-soft: rgb(248 113 113 / 0.12);
+  --color-demo: #c084fc;
+  --color-demo-soft: rgb(192 132 252 / 0.12);
+
+  /* Light working surfaces (forms, documents, marketing bands) */
+  --color-paper: #f7f9fc;
+  --color-paper-2: #eef2f8;
+  --color-paper-line: #dfe5ee;
+  --color-paper-ink: #0b1220;
+  --color-paper-muted: #536077;
+
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 16px 48px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(148 163 184 / 0.14);
+  --shadow-glow: 0 0 0 1px rgb(61 124 255 / 0.35), 0 8px 32px -8px rgb(61 124 255 / 0.45);
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pulse-dot: pulse-dot 2.4s ease-in-out infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans;
+    font-feature-settings: "cv11", "ss01", "ss03";
+  }
+  ::selection {
+    background: rgb(61 124 255 / 0.35);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  /* Thin, quiet scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.2) transparent;
+  }
+}
+
+@layer components {
+  /* Subtle grid used behind hero / product visuals */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(148 163 184 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(148 163 184 / 0.06) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .bg-hero-glow {
+    background:
+      radial-gradient(60% 50% at 50% 0%, rgb(61 124 255 / 0.18), transparent 70%),
+      radial-gradient(40% 35% at 85% 20%, rgb(45 212 238 / 0.08), transparent 70%);
+  }
+  .text-gradient {
+    background: linear-gradient(180deg, #ffffff 0%, #b9c6dc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .mask-fade-b {
+    mask-image: linear-gradient(to bottom, black 60%, transparent);
+  }
+  .mask-radial {
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
