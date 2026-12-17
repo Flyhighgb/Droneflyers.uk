@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 const PRICING_FAQ = [
-  { q: "Can I switch between monthly and annual billing?", a: "Yes. You can change plan or billing interval from your account settings once paid plans launch." },
+  { q: "Can I switch between monthly and annual billing?", a: "Yes. You can change plan or billing interval at any time from Settings → Plan and billing." },
   { q: "What happens to my data if I downgrade?", a: "Nothing is deleted. Your records stay readable; you just can't create new items in modules your plan no longer includes." },
   { q: "Is there a discount for annual billing?", a: "Annual plans are priced at ten months, so you get two months free." },
   { q: "Do you offer plans for larger organisations?", a: "Teams covers multiple pilots and shared aircraft. Get in touch if you need more than that." },

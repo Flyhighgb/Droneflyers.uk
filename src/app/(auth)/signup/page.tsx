@@ -14,6 +14,8 @@ const PAID: PlanTier[] = ["pro", "professional", "teams"];
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
   const sp = await searchParams;
   const plan = typeof sp.plan === "string" && PAID.includes(sp.plan as PlanTier) ? getPlan(sp.plan as PlanTier) : null;
+  const interval = sp.interval === "year" ? "year" : "month";
+  const next = plan ? `/app/settings/billing?plan=${plan.tier}&interval=${interval}` : undefined;
   return (
     <>
       <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Create your account</h1>
@@ -22,10 +24,10 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         {!isSupabaseConfigured() && <AuthUnavailable />}
         {plan && (
           <FormMessage tone="info" className="mb-5">
-            You picked {plan.name}. Your account starts on Free Flyer; you&apos;ll be able to upgrade to {plan.short} from Settings once paid plans launch.
+            You picked {plan.name}. Create your account first; we&apos;ll take you to checkout next.
           </FormMessage>
         )}
-        <SignupForm defaultPilotType={plan && plan.tier !== "pro" ? "professional" : "recreational"} />
+        <SignupForm defaultPilotType={plan && plan.tier !== "pro" ? "professional" : "recreational"} next={next} />
       </div>
       <p className="mt-8 text-center text-[13.5px] text-muted">
         Already have an account?{" "}

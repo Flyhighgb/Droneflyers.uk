@@ -17,6 +17,14 @@ export default function PrivacyPage() {
       </ul>
       <h2>How we use it</h2>
       <p>To provide the service, keep your account secure, send the notifications you choose, and meet our legal obligations.</p>
+      <h2>Who processes it for us</h2>
+      <ul>
+        <li>Our hosting and database provider, which stores your account and records.</li>
+        <li>Stripe, which processes payments for paid plans.</li>
+        <li>Our email provider, which delivers account emails and the reminders you turn on.</li>
+      </ul>
+      <h2>Cookies and analytics</h2>
+      <p>We use only the cookies needed to keep you signed in. On the public website we may count page visits with a privacy-friendly analytics tool that sets no cookies and does not build a profile of you.</p>
       <h2>Your rights</h2>
       <p>You can update your details and delete your account from Settings at any time. Under UK GDPR you can also request a copy of your data.</p>
       <h2>Contact</h2>

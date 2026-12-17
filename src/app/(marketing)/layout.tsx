@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
+import { Analytics } from "@/components/marketing/analytics";
 
 // The public site is fully static for speed and SEO. Signed-in visitors who hit
 // /login or /signup are redirected to /app by the proxy.
@@ -14,6 +15,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         {children}
       </main>
       <SiteFooter />
+      <Analytics />
     </div>
   );
 }

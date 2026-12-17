@@ -1,0 +1,38 @@
+# Self-hosted FlightDesk: the web app plus an hourly reminder job.
+# Supabase can be Supabase Cloud (free tier to start) or self-hosted
+# (https://supabase.com/docs/guides/self-hosting/docker). Put a reverse proxy
+# with HTTPS (Caddy, Traefik or nginx) in front of port 3000.
+#
+#   cp .env.example .env   # fill in values
+#   docker compose up -d --build
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL:-}
+        NEXT_PUBLIC_ANALYTICS_SCRIPT_URL: ${NEXT_PUBLIC_ANALYTICS_SCRIPT_URL:-}
+        NEXT_PUBLIC_ANALYTICS_SITE_ID: ${NEXT_PUBLIC_ANALYTICS_SITE_ID:-}
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+  # Calls the reminder endpoint every hour. Any scheduler works instead
+  # (system cron, GitHub Actions schedule, Vercel Cron); see docs/DEPLOYMENT.md.
+  cron:
+    image: curlimages/curl:latest
+    depends_on: [web]
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          curl -fsS -X POST -H "Authorization: Bearer $$CRON_SECRET" http://web:3000/api/cron/notifications || echo "reminder job failed"
+          sleep 3600
+        done
+    restart: unless-stopped

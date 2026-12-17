@@ -130,7 +130,7 @@ export function NotificationPrefsForm({ prefs, disabled }: { prefs: Record<strin
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-[12.5px] text-subtle">Email delivery is switched on once an email provider is configured. In-app notifications work now.</p>
+      <p className="mt-3 text-[12.5px] text-subtle">Email reminders are sent when an email server is configured for this service. In-app reminders always work.</p>
       <div className="mt-4 flex justify-end">
         <SubmitButton variant="secondary" pendingText="Saving…" disabled={disabled}>
           Save preferences

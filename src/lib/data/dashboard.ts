@@ -35,7 +35,7 @@ export async function getDashboardData(ws: Workspace, opts: { sample?: boolean }
     supabase.from("missions").select("id, name, scheduled_start, location_label, status, drone_id").eq("organisation_id", org).in("status", ["draft", "planned"]).gte("scheduled_start", nowIso).order("scheduled_start").limit(5),
     supabase.from("batteries").select("id, label, charge_cycles, condition, drone_id").eq("organisation_id", org).neq("condition", "retired").order("charge_cycles", { ascending: false }),
     supabase.from("maintenance_records").select("id, title, due_on, drone_id, kind").eq("organisation_id", org).eq("completed", false).not("due_on", "is", null).order("due_on").limit(6),
-    supabase.from("notifications").select("id, kind, title, body, href, read_at, created_at").eq("user_id", ws.user.id).order("created_at", { ascending: false }).limit(8),
+    supabase.from("notifications").select("id, kind, title, body, href, read_at, created_at").eq("user_id", ws.user.id).eq("show_in_app", true).order("created_at", { ascending: false }).limit(8),
   ]);
 
   const firstError = [drones, flights, missions, batteries, maintenance, notifications].find((r) => r.error)?.error;

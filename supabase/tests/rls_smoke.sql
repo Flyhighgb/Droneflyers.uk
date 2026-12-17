@@ -155,5 +155,49 @@ begin
   select count(*) into n from notifications; assert n = 0, 'bob sees no alice notifications';
 end $$;
 
+-- Stage 5: billing and admin data is server-only.
+do $$
+declare b_org uuid := current_setting('test.b_org')::uuid; failed boolean; n int;
+begin
+  -- Users cannot change their own plan.
+  update subscriptions set tier = 'teams' where organisation_id = b_org;
+  assert (select tier from subscriptions where organisation_id = b_org) <> 'teams', 'user cannot upgrade own plan';
+  failed := false;
+  begin insert into stripe_events (id, type) values ('evt_x', 'x'); exception when insufficient_privilege then failed := true; end;
+  assert failed, 'stripe_events not writable';
+  foreach n in array array[1,2,3,4] loop
+    failed := false;
+    begin
+      case n
+        when 1 then perform refresh_all_notifications();
+        when 2 then perform admin_users(null, 10);
+        when 3 then perform admin_overview();
+        when 4 then perform refresh_notifications_for('00000000-0000-0000-0000-0000000000a1');
+      end case;
+    exception when insufficient_privilege then failed := true; end;
+    assert failed, 'admin/job function ' || n || ' refused to users';
+  end loop;
+  failed := false;
+  begin insert into platform_admins (user_id) values ('00000000-0000-0000-0000-0000000000b2'); exception when insufficient_privilege then failed := true; end;
+  assert failed, 'cannot make self platform admin';
+  select count(*) into n from audit_logs where organisation_id <> b_org; assert n = 0, 'bob reads no other audit logs';
+end $$;
+
+-- Scheduled job (service role) covers every user; email-only reminders are hidden in-app.
+reset role;
+do $$
+declare a_org uuid := current_setting('test.a_org')::uuid; n int;
+begin
+  update profiles set notification_prefs = '{"maintenance_due":{"inApp":false,"email":true}}' where id = '00000000-0000-0000-0000-0000000000a1';
+  insert into maintenance_records (organisation_id, kind, title, due_on) values (a_org, 'inspection', 'Email-only check', current_date + 2);
+  select refresh_all_notifications() into n; assert n >= 1, 'scheduled job creates reminders';
+  select count(*) into n from notifications where user_id = '00000000-0000-0000-0000-0000000000a1' and body like 'Email-only check%' and not show_in_app and emailed_at is null;
+  assert n = 1, 'email-only reminder queued and hidden in-app';
+  select refresh_all_notifications() into n; assert n = 0, 'scheduled job is idempotent';
+  update profiles set notification_prefs = '{"maintenance_due":{"inApp":false,"email":false}}' where id = '00000000-0000-0000-0000-0000000000a1';
+  insert into maintenance_records (organisation_id, kind, title, due_on) values (a_org, 'inspection', 'Muted check', current_date + 1);
+  select refresh_all_notifications() into n; assert n = 0, 'no reminder when both channels are off';
+end $$;
+
 select 'RLS SMOKE TEST PASSED' as result;
 rollback;

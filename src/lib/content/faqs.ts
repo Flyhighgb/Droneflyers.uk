@@ -21,7 +21,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Can I cancel or change plan at any time?",
-    a: "Yes. Once paid plans launch you can upgrade, downgrade or cancel from your account settings. If you downgrade, your existing records stay readable.",
+    a: "Yes. You can upgrade, downgrade or cancel at any time from Settings → Plan and billing. If you downgrade, your existing records stay readable.",
   },
   {
     q: "Where is my data stored and who can see it?",

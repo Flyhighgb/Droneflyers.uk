@@ -15,8 +15,9 @@ FlightDesk is a SaaS platform for UK drone pilots, from recreational flyers to c
 | UI | Radix primitives, Lucide icons, Geist font, Recharts |
 | Auth & data | Supabase Auth, Postgres with Row Level Security, Storage |
 | Validation | Zod (server actions) |
-| Billing | Stripe (Stage 5) |
-| Maps / weather / aviation data | Provider abstraction; connected in Stages 2–3 |
+| Billing | Stripe Checkout, Customer Portal and webhooks |
+| Email | Any SMTP server via nodemailer |
+| Maps / weather / aviation data | OpenFreeMap, Open-Meteo (self-hostable), postcodes.io; airspace from NATS KML or openAIP via the importer |
 
 ## Running locally
 
@@ -46,6 +47,15 @@ Airspace and NOTAM checks use licensed data you import yourself; none is bundled
 npm run import:aviation -- airspace airspace.geojson --source "<source>" --licence "<agreement ref>" --cycle <AIRAC>
 npm run import:aviation -- notams notams.json --source "<source>" --licence "<agreement ref>"
 ```
+
+Free datasets can be converted first: `npm run convert:airspace -- kml <file>` (NATS UAS restrictions) or `npm run convert:airspace -- openaip --fetch GB` (needs a free openAIP key).
+
+## Billing, email, admin and deployment
+
+- Billing: set the `STRIPE_*` variables (see `.env.example`); Settings → Plan and billing.
+- Reminder emails: set `SMTP_URL` and `EMAIL_FROM`, and call `/api/cron/notifications` hourly with `CRON_SECRET`.
+- Admin panel: `npm run admin -- grant you@example.com`, then open `/app/admin`.
+- Deploy: `docker compose up -d --build`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/COSTS.md](docs/COSTS.md) for the open-source / low-cost choices.
 
 ## Checks
 

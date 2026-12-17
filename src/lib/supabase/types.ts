@@ -48,7 +48,8 @@ export type Membership = { organisation_id: string; user_id: string; role: Membe
 export type Subscription = {
   id: string; organisation_id: string; tier: PlanTier; status: SubscriptionStatus;
   billing_interval: "month" | "year" | null; stripe_customer_id: string | null; stripe_subscription_id: string | null;
-  stripe_price_id: string | null; current_period_end: string | null; cancel_at_period_end: boolean; created_at: string; updated_at: string;
+  stripe_price_id: string | null; current_period_end: string | null; cancel_at_period_end: boolean; complimentary: boolean; admin_note: string | null;
+  created_at: string; updated_at: string;
 };
 export type Drone = {
   id: string; organisation_id: string; created_by: string | null; nickname: string | null; manufacturer: string; model: string;
@@ -89,6 +90,7 @@ export type FlightLocation = {
 export type Notification = {
   id: string; user_id: string; organisation_id: string | null; kind: NotificationKind; title: string; body: string | null;
   href: string | null; dedupe_key: string | null; read_at: string | null; created_at: string;
+  show_in_app: boolean; emailed_at: string | null; email_attempts: number;
 };
 export type AirspaceData = {
   id: string; source: string; source_ref: string | null; country_code: string; category: string; name: string;
@@ -127,6 +129,16 @@ export type IntegrationStatus = {
   last_error: string | null; stale_after: string; updated_at: string;
 };
 
+export type AuditLog = {
+  id: number; organisation_id: string | null; actor_id: string | null; action: string; table_name: string;
+  record_id: string | null; changes: Json | null; created_at: string;
+};
+export type AdminUserRow = {
+  id: string; email: string; full_name: string | null; created_at: string; last_sign_in_at: string | null;
+  organisation_id: string | null; tier: PlanTier; status: SubscriptionStatus; complimentary: boolean;
+  stripe_customer_id: string | null; is_admin: boolean; drones: number; flight_logs: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -134,6 +146,8 @@ export type Database = {
       organisations: Table<Organisation, "name">;
       memberships: Table<Membership, "organisation_id" | "user_id">;
       platform_admins: Table<{ user_id: string; created_at: string }, "user_id">;
+      stripe_events: Table<{ id: string; type: string; processed_at: string }, "id" | "type">;
+      audit_logs: Table<AuditLog, "action" | "table_name">;
       subscriptions: Table<Subscription, "organisation_id">;
       drones: Table<Drone, "organisation_id" | "manufacturer" | "model">;
       batteries: Table<Battery, "organisation_id" | "label">;
@@ -156,6 +170,9 @@ export type Database = {
       org_tier: { Args: { org: string }; Returns: PlanTier };
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
       refresh_notifications: { Args: Record<string, never>; Returns: number };
+      refresh_all_notifications: { Args: Record<string, never>; Returns: number };
+      admin_overview: { Args: Record<string, never>; Returns: Json };
+      admin_users: { Args: { search?: string | null; max_rows?: number }; Returns: AdminUserRow[] };
     };
     Enums: { plan_tier: PlanTier };
     CompositeTypes: { [_ in never]: never };

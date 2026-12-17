@@ -2,7 +2,7 @@
 
 FlightDesk must never fabricate aviation information. This document records what we know about candidate sources and what must be confirmed before anything is shown to users as live.
 
-_Last reviewed: 17 December 2026_
+_Last reviewed: 17 December 2026 (Stage 5 open-source review)_
 
 ## Rules for every source
 
@@ -18,14 +18,35 @@ _Last reviewed: 17 December 2026_
 | NATS UK AIS / UK AIP ENR 5.1 | The CAA calls UK AIS the primary source for airspace restrictions. ENR 5.1 lists restrictions applying to unmanned aircraft, including aerodrome Flight Restriction Zones. | Format, update mechanism and licence for automated commercial reuse to be confirmed with NATS. |
 | NATS "UAS Airspace Restrictions – Digital Datasets" | Digital datasets of ENR 5.1 UAS restrictions, aligned to AIRAC cycles. Listed on Open Net Zero. | Listing shows licence and update frequency as unknown. Must contact NATS before use. |
 | NATS pre-flight NOTAM / PIB | Temporary restrictions and NOTAMs. | Access route and licence for automated use to be confirmed. |
-| Commercial UTM and drone-data API providers | Aggregated airspace and NOTAM APIs for drone apps. | Commercial terms and coverage to evaluate. |
+| **openAIP** (free, community) | Worldwide airspace (CTR, ATZ, danger, restricted, prohibited and more) as GeoJSON polygons through a free API key. | Licence CC BY-NC 4.0. openAIP's site says the data may be included in paid apps with attribution, as long as the data itself isn't sold (for example as a paid data update). Community-maintained, so not an official source. Converter ready: `npm run convert:airspace -- openaip`. |
+| Commercial UTM and drone-data API providers | Aggregated airspace and NOTAM APIs for drone apps. | Paid. Only worth it if the free routes above can't be used. |
 | CAA Skywise | Publicises some temporary restrictions. | The CAA says it should not be the main source for operational use. Notification feed only, never the sole input. |
 
 Sources consulted: CAA airspace restrictions guidance (caa.co.uk), NATS UAS restriction datasets listing (opennetzero.org).
 
+### Cheapest route: free datasets (Stage 5)
+
+To keep costs down, FlightDesk can load two free airspace datasets instead of a paid feed. Both go through the same importer and validation, and the flight checker shows the source name, AIRAC cycle and licence with every result.
+
+1. **NATS UAS restriction zones** (official, ENR 5.1 including aerodrome FRZs, KML/AIXM, updated each AIRAC cycle). Download the KML from the NATS AIS digital datasets page, check the NATS terms for your use, then:
+   ```bash
+   npm run convert:airspace -- kml uas-restrictions.kml --category FRZ > frz.geojson
+   npm run import:aviation -- airspace frz.geojson --source "NATS UAS restrictions" --licence "<NATS terms ref>" --cycle 2601
+   ```
+2. **openAIP** (community, wider airspace coverage). Get a free API key at openaip.net, then:
+   ```bash
+   OPENAIP_API_KEY=... npm run convert:airspace -- openaip --fetch GB > openaip.geojson
+   npm run import:aviation -- airspace openaip.geojson --source "openAIP (community data)" --licence "CC BY-NC 4.0 (openAIP)" --cycle 2601
+   ```
+   Credit openAIP wherever its data is shown (the source label on every check does this).
+
+**Heights.** These datasets often give limits above mean sea level or as flight levels, while FlightDesk compares with height above ground. Converting properly needs terrain data, so the converter is deliberately cautious: non-ground lower limits are lowered by the highest UK terrain (1,345 m), plus 600 m for flight levels, and upper limits are kept as published. That can flag airspace that is really above you, but should not miss airspace you are in.
+
+**What stays unsolved for free:** NOTAMs. NATS publishes them through its pre-flight information service, but there is no free feed licensed for automated reuse that we could confirm. Without NOTAM data the checker still says **Live checks unavailable** for NOTAMs and never reports "no restriction" overall. Pilots must check NOTAMs themselves (the briefing says so).
+
 ### How licensed data gets into FlightDesk (Stage 3)
 
-No source is connected yet. Once you hold a licence, load the data with the import script (it uses the server-only secret key):
+Load data with the import script (it uses the server-only secret key):
 
 ```bash
 npm run import:aviation -- airspace airspace.geojson --source "NATS UK AIS" --licence "<agreement ref>" --cycle 2601 --valid-from 2026-01-22 --valid-to 2026-02-19
@@ -45,7 +66,9 @@ Without data, airspace and NOTAM sections report **Not checked** and the overall
 
 **Open-Meteo** (`src/lib/providers/weather.ts`, `src/lib/weather/*`). Chosen in Stage 2.
 
-- Enable with `WEATHER_PROVIDER=open-meteo`. The free endpoint (api.open-meteo.com) is for **non-commercial use only**. For a paid product set `OPEN_METEO_API_KEY` (commercial subscription), which switches to customer-api.open-meteo.com. `OPEN_METEO_URL` can point at a self-hosted instance.
+- Enable with `WEATHER_PROVIDER=open-meteo`. The free endpoint (api.open-meteo.com) is for **non-commercial use only**. A paid product has two options:
+  - **Self-host (no licence fee):** Open-Meteo is open source (AGPLv3) and publishes a Docker image. Run it on your own server, download the UK models you need (UKMO, ECMWF), and set `OPEN_METEO_URL` to your instance. FlightDesk only calls it over HTTP; if you change Open-Meteo itself, the AGPL asks you to publish those changes. Keep the CC BY 4.0 attribution. Costs: a small server and disk for the model data (have this checked by your adviser along with the other licences).
+  - **Commercial API:** set `OPEN_METEO_API_KEY`, which switches to customer-api.open-meteo.com. Simplest, but a monthly fee.
 - Data licence: CC BY 4.0. Attribution "Weather data by Open-Meteo.com (CC BY 4.0)" is shown wherever forecast data appears, with the retrieval time (from the response `Date` header; responses are cached for 15 minutes).
 - Variables: hourly temperature, precipitation probability and amount, cloud cover, visibility, wind at 10/80/120 m, wind direction, gusts and weather code; daily sunrise and sunset.
 - Forecast confidence: a second request compares 10 m wind from `ukmo_seamless` and `ecmwf_ifs025`. Spread of 5 km/h or less is High, 10 km/h or less is Medium, more is Low. This describes forecast certainty, not safety.

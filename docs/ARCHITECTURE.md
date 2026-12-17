@@ -36,8 +36,14 @@ The public site is static (fast, indexable). Everything under `/app` is dynamic 
 
 Profiles, organisations, locations, customers and reference data carry `country_code`; profiles carry `locale`, `timezone` and `unit_system`. Aviation reference tables (`airspace_data`, `notams`) are keyed by `source` and `country_code`, so additional national data providers plug in alongside UK AIS.
 
+## Billing and admin (Stage 5)
+
+- Plans change only through the Stripe webhook (signature-verified, service role) or a platform admin's complimentary grant (audit-logged). The browser never writes `subscriptions`.
+- `org_tier()` counts paid tiers while the subscription is active, trialing or past due; anything else is Free. Feature gates and limits read it inside RLS, so a downgrade takes effect everywhere at once while data stays readable.
+- Platform admins live in `platform_admins` (service role only). The admin panel checks membership through the user's own session before using the service-role client, and returns 404 otherwise. Admin-only SQL functions (`admin_overview`, `admin_users`, `refresh_all_notifications`) are executable by the service role only.
+
 ## Known limitations (Stage 1)
 
-- The in-memory rate limiter is per server instance. Use a shared store (e.g. Upstash Redis) before scaling horizontally.
-- Account deletion requires `SUPABASE_SECRET_KEY`. Stripe cancellation on deletion is added in Stage 5.
+- The in-memory rate limiter is per server instance. Use a shared store (Postgres or a self-hosted Redis) before running more than one instance.
+- Account deletion requires `SUPABASE_SECRET_KEY`, and cancels any Stripe subscription first (Stage 5).
 - Database types in `src/lib/supabase/types.ts` are hand-maintained until a hosted project exists to generate them from.

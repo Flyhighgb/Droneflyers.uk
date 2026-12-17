@@ -9,12 +9,13 @@ import { FormMessage } from "@/components/ui/form-message";
 import { cn } from "@/lib/utils";
 import type { FormState } from "@/lib/validation/auth";
 
-export function SignupForm({ defaultPilotType }: { defaultPilotType: "recreational" | "professional" }) {
+export function SignupForm({ defaultPilotType, next }: { defaultPilotType: "recreational" | "professional"; next?: string }) {
   const [state, action] = useActionState<FormState, FormData>(signUp, {});
   const pilotType = state.values?.pilotType ?? defaultPilotType;
   return (
     <form action={action} className="space-y-4" noValidate>
       {state.error && <FormMessage tone="error">{state.error}</FormMessage>}
+      {next && <input type="hidden" name="next" value={next} />}
       <fieldset>
         <legend className="mb-1.5 text-[13px] font-medium text-ink-2">I fly drones</legend>
         <div className="grid grid-cols-2 gap-2">

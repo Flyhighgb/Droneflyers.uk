@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
+import { getStripe } from "@/lib/billing/stripe";
 import { fieldErrors, password as passwordRule, type FormState } from "@/lib/validation/auth";
 
 const DEMO: FormState = { error: "Changes can't be saved in the demo workspace." };
@@ -101,7 +102,23 @@ export async function deleteAccount(_: FormState, formData: FormData): Promise<F
 
   // Personal workspaces (and everything in them) go with the account. Shared
   // team workspaces are kept for the remaining members.
-  // TODO(Stage 5): cancel any active Stripe subscription before deleting.
+  // Paid subscriptions on those workspaces are cancelled first, so nobody is
+  // billed for a deleted account. Stripe keeps invoices for accounting.
+  const { data: personal } = await admin.from("organisations").select("id").eq("created_by", user.id).eq("is_personal", true);
+  const orgIds = (personal ?? []).map((o) => o.id);
+  if (orgIds.length) {
+    const { data: subs } = await admin.from("subscriptions").select("stripe_subscription_id, status").in("organisation_id", orgIds).not("stripe_subscription_id", "is", null);
+    const live = (subs ?? []).filter((s) => !["canceled", "incomplete_expired"].includes(s.status));
+    if (live.length) {
+      const stripe = getStripe();
+      if (!stripe) return { error: "We couldn't cancel your paid plan automatically. Nothing was deleted; please contact support." };
+      try {
+        for (const s of live) await stripe.subscriptions.cancel(s.stripe_subscription_id!);
+      } catch {
+        return { error: "We couldn't cancel your paid plan. Nothing was deleted; please try again or contact support." };
+      }
+    }
+  }
   const { error: orgError } = await admin.from("organisations").delete().eq("created_by", user.id).eq("is_personal", true);
   if (orgError) return { error: "We couldn't delete your workspace data. Nothing was deleted; please try again." };
   const { error } = await admin.auth.admin.deleteUser(user.id);

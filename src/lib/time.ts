@@ -55,3 +55,16 @@ export function nextHourUk() {
 export function nowMs() {
   return Date.now();
 }
+
+/** Parses a Postgres interval as returned by PostgREST ("28 days", "03:00:00", "2 days 04:00:00") into milliseconds. */
+export function parseIntervalMs(v: string | null | undefined) {
+  if (!v) return null;
+  let ms = 0;
+  const days = v.match(/(-?\d+)\s+days?/);
+  if (days) ms += Number(days[1]) * 86_400_000;
+  const mons = v.match(/(-?\d+)\s+mons?/);
+  if (mons) ms += Number(mons[1]) * 30 * 86_400_000;
+  const hms = v.match(/(-?\d+):(\d{2}):(\d{2})/);
+  if (hms) ms += (Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3])) * 1000;
+  return days || mons || hms ? ms : null;
+}

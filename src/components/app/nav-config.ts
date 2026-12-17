@@ -23,8 +23,6 @@ export type NavItem = {
   icon: LucideIcon;
   /** Plan feature required to create records in this module. */
   feature?: Feature;
-  /** Stage in which the module ships; undefined = available now. */
-  stage?: number;
   keywords?: string[];
 };
 
@@ -64,7 +62,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
 ];
 
 export const SETTINGS_ITEM: NavItem = { href: "/app/settings", label: "Settings", icon: Settings, keywords: ["account", "profile", "password", "plan"] };
-export const ADMIN_ITEM: NavItem = { href: "/app/admin", label: "Admin", icon: ShieldCheck, stage: 5 };
+export const ADMIN_ITEM: NavItem = { href: "/app/admin", label: "Admin", icon: ShieldCheck };
 
 export function isActive(pathname: string, href: string) {
   return href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(href + "/");

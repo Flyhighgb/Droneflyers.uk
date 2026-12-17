@@ -15,7 +15,7 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
   const shell = useShell();
   const active = isActive(pathname, item.href);
   const locked = item.feature ? !hasFeature(shell.tier, item.feature) : false;
-  const badge = locked ? minTierFor(item.feature!).short : item.stage ? "Soon" : null;
+  const badge = locked ? minTierFor(item.feature!).short : null;
 
   const link = (
     <Link

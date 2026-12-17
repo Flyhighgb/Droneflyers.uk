@@ -67,3 +67,24 @@
 - Browser end-to-end test against local Supabase covering Free / Pro / Professional gating in UI, database and storage; batteries, maintenance, customers, jobs, uploads and signed downloads, risk assessment to PDF, template customisation, tenant isolation and deletes. Stage 1–3 end-to-end tests re-run and passing. Demo workspace check across all new pages, desktop and 360px, with no overflow.
 
 **Limitations**: email delivery of notifications needs an email provider (in-app works). Notifications are created when the user opens the app, not by a background job; a scheduled job can call the same function in Stage 5.
+
+## Stage 5 — complete (17 December 2026)
+
+**Open-source review first** (Jim's request): see [COSTS.md](COSTS.md). Free airspace data can now be loaded from the official NATS UAS restriction KML and from openAIP through `scripts/convert-airspace.mjs` (cautious height conversion, full importer validation). Open-Meteo can be self-hosted to avoid the commercial weather API. Email goes over plain SMTP (nodemailer) to any provider or a self-hosted server. Optional cookieless analytics through self-hosted Umami or Plausible. Deployment is a Docker image plus docker-compose, with Supabase Cloud or self-hosted Supabase.
+
+**Built**
+- Billing with Stripe (no licence fee): Settings → Plan and billing. Owners/admins choose Pro, Professional or Teams, monthly or annual, through Stripe Checkout; existing subscribers manage plan changes, cards, invoices and cancellation in the Stripe Customer Portal. A plan picked on the pricing page carries through sign-up and email verification to checkout. Without every Stripe setting the page says payments aren't switched on and the buttons are disabled.
+- Webhook `/api/stripe/webhook`: signature verified, idempotent (stored event ids), writes plans only with the service role. Handles subscription created/updated/deleted/paused/resumed and checkout completion; past-due keeps access during Stripe's retries; cancellation returns the workspace to Free with records kept and readable. Unknown prices are recorded for admins and retried. Owners get in-app (and by default email) notices for plan changes, failed payments and plan end.
+- Access control stays in the database: users can't change their own plan, write Stripe events or call the admin/job functions (RLS smoke test). Account deletion cancels any Stripe subscription first.
+- Admin panel `/app/admin` (platform admins only, 404 for everyone else): overview (users, sign-ups, active users, paying and complimentary workspaces, estimated MRR from list prices, failed payments, email queue, usage), user search with complimentary plan grant/remove (audit logged with the admin as actor), integration health (healthy / stale / failing / not configured with last error), server configuration checklist, recent Stripe events, and the audit log with table filter. First admin: `npm run admin -- grant <email>`.
+- Scheduled reminders: `/api/cron/notifications` (Bearer `CRON_SECRET`) runs `refresh_all_notifications()` for every user, then emails new reminders as one escaped digest per user to those who chose email. Users can now pick email-only reminders (hidden in-app). Each email is sent once; failures retry up to five times.
+- SEO: generated Open Graph image, web manifest, canonical URLs only on public pages (auth pages noindex without a canonical), sitemap and structured data as before. Security headers add HSTS and a CSP blocking framing, plugins and base-URI hijacking.
+- Deployment: `Dockerfile` (standalone Next.js server, non-root, health check), `docker-compose.yml` (web + hourly cron), `/api/health`, GitHub Actions CI (typecheck, lint, tests, build), [DEPLOYMENT.md](DEPLOYMENT.md). Migration `20261217000500_launch.sql`.
+
+**Verified**
+- 73 unit tests (price mapping, billing readiness, Stripe status mapping, integration health, MRR, intervals, email escaping and preferences, openAIP and KML converters through the importer's validation).
+- Migrations apply from scratch; RLS smoke test extended for Stage 5 passes.
+- Browser end-to-end test against local Supabase with a local Stripe stand-in: checkout parameters, signed and unsigned webhooks, duplicates, past due, unknown price, plan change and cancel at period end, portal, downgrade keeping data, pricing → sign-up → verification → billing, scheduled job with real SMTP delivery to the local mail catcher, admin panel actions and audit, account deletion cancelling Stripe, SEO endpoints and headers, 360px layouts. Stages 1–4 end-to-end tests and the demo workspace checks re-run and pass. The standalone server build was run and served pages and assets.
+
+**Not verified here**: real Stripe (its API isn't reachable from the build environment; the same SDK calls were exercised against a stand-in), the Docker image build itself, and live openAIP / NATS downloads (converters tested with sample files).
+

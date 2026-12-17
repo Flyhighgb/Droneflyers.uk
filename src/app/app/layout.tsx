@@ -21,6 +21,7 @@ async function getBellItems(userId: string) {
     .from("notifications")
     .select("id, title, body, href, read_at, created_at")
     .eq("user_id", userId)
+    .eq("show_in_app", true)
     .order("created_at", { ascending: false })
     .limit(10);
   return data ?? [];

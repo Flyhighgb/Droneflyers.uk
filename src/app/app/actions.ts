@@ -22,7 +22,7 @@ export async function saveDashboardPrefs(input: { hidden: string[] }): Promise<{
 export async function markAllNotificationsRead(): Promise<{ ok: boolean }> {
   const { supabase, user } = await getUser();
   if (!supabase || !user) return { ok: false };
-  const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", user.id).is("read_at", null);
+  const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", user.id).eq("show_in_app", true).is("read_at", null);
   revalidatePath("/app", "layout");
   return { ok: !error };
 }

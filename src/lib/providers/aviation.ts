@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { parseIntervalMs } from "@/lib/time";
 import { checkFreshness, evaluateAirspace, evaluateNotams, type AirspaceRecord, type NotamRecord } from "@/lib/aviation/evaluate";
 
 /**
@@ -125,13 +126,7 @@ async function sourceInfo(key: string, row?: { source?: string; licence?: string
 
 /** Postgres interval text ("28 days", "03:00:00", "1 day 02:00:00") to milliseconds. */
 export function intervalMs(v: string | null | undefined): number {
-  if (!v) return 24 * 3_600_000;
-  let ms = 0;
-  const days = v.match(/(-?\d+)\s+days?/);
-  if (days) ms += Number(days[1]) * 86_400_000;
-  const hms = v.match(/(\d+):(\d{2}):(\d{2})/);
-  if (hms) ms += (Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3])) * 1000;
-  return ms || 24 * 3_600_000;
+  return parseIntervalMs(v) || 24 * 3_600_000;
 }
 
 export function getAviationProvider(opts: { demo: boolean }): AviationProvider {

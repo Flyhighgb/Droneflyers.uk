@@ -82,12 +82,9 @@ export default async function SettingsPage() {
               {ws.subscription?.status === "past_due" && <p className="mt-2 text-[13px] text-caution">Your last payment failed. Please update your payment method.</p>}
             </div>
             <Button asChild variant="secondary">
-              <Link href="/pricing">Compare plans</Link>
+              <Link href="/app/settings/billing">{ws.tier === "free" ? "Upgrade" : "Plan and billing"}</Link>
             </Button>
           </div>
-          <p className="mt-4 rounded-lg border border-line bg-surface-2/60 px-3.5 py-2.5 text-[12.5px] text-muted">
-            Upgrades, downgrades, invoices and the billing portal are switched on when Stripe is connected (Stage 5).
-          </p>
         </Section>
 
         <Section id="notifications" title="Notifications" description="Choose how we contact you. We only notify you about real events.">

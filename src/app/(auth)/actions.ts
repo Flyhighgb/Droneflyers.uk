@@ -65,11 +65,13 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
 
   const supabase = await createClient();
   if (!supabase) return NOT_CONFIGURED;
+  // A plan picked on the pricing page continues to billing after sign-up.
+  const next = safeNextPath(String(formData.get("next") ?? ""), "/app");
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${await origin()}/auth/callback?next=/app`,
+      emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`,
       data: { full_name: parsed.data.fullName, pilot_type: parsed.data.pilotType },
     },
   });
@@ -78,7 +80,7 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
     return { error: "We couldn't create your account. Please try again.", values };
   }
   // Session present means email confirmation is disabled in Supabase.
-  if (data.session) redirect("/app?welcome=1");
+  if (data.session) redirect(next === "/app" ? "/app?welcome=1" : next);
   redirect(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
 }
 
