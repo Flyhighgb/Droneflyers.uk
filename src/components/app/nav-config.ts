@@ -39,16 +39,16 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "Flying",
     items: [
-      { href: "/app/flight-checker", label: "Flight Checker", icon: MapPinned, stage: 2, keywords: ["airspace", "frz", "notam", "check"] },
-      { href: "/app/weather", label: "Weather", icon: CloudSun, stage: 2, keywords: ["wind", "forecast"] },
+      { href: "/app/flight-checker", label: "Flight Checker", icon: MapPinned, keywords: ["airspace", "frz", "notam", "check"] },
+      { href: "/app/weather", label: "Weather", icon: CloudSun, keywords: ["wind", "forecast"] },
       { href: "/app/missions", label: "Missions", icon: CalendarRange, feature: "missions", stage: 3, keywords: ["plan", "calendar"] },
-      { href: "/app/logbook", label: "Logbook", icon: BookOpen, stage: 2, keywords: ["flights", "hours", "log"] },
+      { href: "/app/logbook", label: "Logbook", icon: BookOpen, keywords: ["flights", "hours", "log"] },
     ],
   },
   {
     title: "Fleet",
     items: [
-      { href: "/app/drones", label: "Drones", icon: Plane, stage: 2, keywords: ["aircraft", "fleet"] },
+      { href: "/app/drones", label: "Drones", icon: Plane, keywords: ["aircraft", "fleet"] },
       { href: "/app/batteries", label: "Batteries", icon: BatteryCharging, feature: "batteries", stage: 4, keywords: ["cycles"] },
       { href: "/app/maintenance", label: "Maintenance", icon: Wrench, feature: "maintenance", stage: 4, keywords: ["repairs", "inspection"] },
     ],

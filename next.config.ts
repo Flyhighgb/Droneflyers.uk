@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   // the public site grows enough to benefit from partial prerendering.
   cacheComponents: false,
   poweredByHeader: false,
+  experimental: {
+    // Aircraft photos are uploaded through a server action (validated to 5 MB).
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

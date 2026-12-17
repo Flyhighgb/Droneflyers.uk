@@ -4,6 +4,7 @@
  * always rendered with a "Sample data" label.
  */
 import type { DashboardData } from "@/lib/data/dashboard";
+import type { Drone, FlightLog } from "@/lib/supabase/types";
 
 function daysFromNow(days: number, hour = 10, minute = 0) {
   const d = new Date();
@@ -12,11 +13,26 @@ function daysFromNow(days: number, hour = 10, minute = 0) {
   return d.toISOString();
 }
 
-const DRONES = [
-  { id: "d1", name: "Survey quad", model: "Sample · mid-size survey drone", class_mark: "UK2", status: "active" as const },
-  { id: "d2", name: "Compact camera drone", model: "Sample · sub-250 g camera drone", class_mark: "UK0", status: "active" as const },
-  { id: "d3", name: "Legacy airframe", model: "Sample · legacy quadcopter", class_mark: "legacy", status: "maintenance" as const },
+const now = () => new Date().toISOString();
+
+function demoDrone(id: string, nickname: string, manufacturer: string, model: string, class_mark: string, mass: number, status: Drone["status"], limits: Record<string, number> = {}): Drone {
+  return {
+    id, organisation_id: "demo", created_by: null, nickname, manufacturer, model, serial_number: `SAMPLE-${id.toUpperCase()}`,
+    takeoff_mass_g: mass, class_mark, has_camera: true, remote_id: class_mark === "UK2" ? true : null, purchase_date: null,
+    warranty_expires: null, warranty_notes: null, operator_id_displayed: null,
+    specs: { manufacturer: {}, limits }, specs_source: null, image_path: null, status, notes: "Sample aircraft for the demo workspace.",
+    created_at: now(), updated_at: now(),
+  };
+}
+
+export const DEMO_DRONES: Drone[] = [
+  // Sample operating limits, as a pilot might record them. Not recommendations.
+  demoDrone("d1", "Survey quad", "Sample", "Mid-size survey drone", "UK2", 900, "active", { max_wind_kmh: 28, max_gust_kmh: 36, min_temp_c: 0 }),
+  demoDrone("d2", "Compact camera drone", "Sample", "Sub-250 g camera drone", "UK0", 245, "active"),
+  demoDrone("d3", "Legacy airframe", "Sample", "Legacy quadcopter", "legacy", 1400, "maintenance"),
 ];
+
+const DRONES = DEMO_DRONES.map((d) => ({ id: d.id, name: d.nickname!, model: `${d.manufacturer} ${d.model}`, class_mark: d.class_mark, status: d.status }));
 
 // Deterministic pseudo-random so the demo looks the same on every load.
 function seeded(n: number) {
@@ -41,6 +57,13 @@ function buildFlights() {
     });
   }
   return flights.reverse();
+}
+
+export function getDemoFlights(): FlightLog[] {
+  return buildFlights().map((f) => ({
+    ...f, organisation_id: "demo", created_by: null, mission_id: null, pilot_id: null, pilot_name: "Demo Pilot",
+    latitude: null, longitude: null, weather_summary: null, notes: null, created_at: f.started_at, updated_at: f.started_at,
+  }));
 }
 
 export function getDemoDashboard(): DashboardData {

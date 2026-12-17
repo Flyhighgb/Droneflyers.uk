@@ -9,8 +9,6 @@ import {
   CalendarRange,
   CheckCircle2,
   Clock,
-  CloudOff,
-  CloudSun,
   FlaskConical,
   MapPinned,
   Plane,
@@ -28,6 +26,7 @@ import { PageBody, PageHeader } from "@/components/app/page-header";
 import { FlightsOverTimeChart, HoursByMonthChart } from "@/components/dashboard/charts";
 import { DashboardCustomiser, type WidgetId } from "@/components/dashboard/dashboard-layout";
 import { QuickCheckForm } from "@/components/dashboard/quick-check";
+import { WeatherWidget } from "@/components/dashboard/weather-widget";
 import { getWorkspace } from "@/lib/workspace";
 import { activityByDrone, flightsByWeek, getDashboardData, hoursByMonth, totals } from "@/lib/data/dashboard";
 import { getPlan } from "@/lib/plans";
@@ -138,10 +137,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
               <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-[#8fb3ff]">Get set up</p>
               <h2 className="mt-2 text-[20px] font-semibold tracking-tight">Your dashboard fills up as you fly.</h2>
               <p className="mt-2 max-w-md text-[14px] leading-relaxed text-muted">
-                Add your profile details now. Drone registration, the logbook and the flight checker arrive in the next release, and your charts and reminders will appear here automatically.
+                Register your aircraft, log your flights and run a pre-flight check. Your charts, totals and reminders appear here automatically.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Button asChild size="sm">
+                  <Link href="/app/drones/new">
+                    <Plane /> Add your first drone
+                  </Link>
+                </Button>
+                <Button asChild size="sm" variant="secondary">
                   <Link href="/app/settings">Complete your profile</Link>
                 </Button>
                 <Button asChild size="sm" variant="secondary">
@@ -155,12 +159,18 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
               {[
                 { done: true, t: "Create your account" },
                 { done: Boolean(ws.profile?.flyer_id), t: "Add your Flyer ID and Operator ID" },
-                { done: false, t: "Register your first drone" },
-                { done: false, t: "Log your first flight" },
+                { done: data.drones.length > 0, t: "Register your first drone", href: "/app/drones/new" },
+                { done: data.flights.length > 0, t: "Log your first flight", href: "/app/logbook/new" },
               ].map((s, i) => (
                 <li key={s.t} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
                   {s.done ? <CheckCircle2 className="size-4 text-ok" /> : <span className="flex size-4 items-center justify-center rounded-full border border-line-strong text-[10px] text-subtle">{i + 1}</span>}
-                  <span className={cn(s.done ? "text-muted line-through decoration-white/20" : "text-ink-2")}>{s.t}</span>
+                  {"href" in s && s.href && !s.done ? (
+                    <Link href={s.href} className="text-ink-2 hover:text-cyan">
+                      {s.t}
+                    </Link>
+                  ) : (
+                    <span className={cn(s.done ? "text-muted line-through decoration-white/20" : "text-ink-2")}>{s.t}</span>
+                  )}
                 </li>
               ))}
             </ol>
@@ -185,7 +195,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
                 <CardTitle>Quick flight check</CardTitle>
                 <CardDescription>Airspace, temporary restrictions and weather for a place and time.</CardDescription>
               </div>
-              <DataBadge mode="offline" label="Live data not connected" />
+              <DataBadge mode={isSample ? "demo" : "offline"} label={isSample ? "Sample aviation data" : "Live airspace data not connected"} />
             </CardHeader>
             <CardContent>
               <QuickCheckForm drones={data.drones.map((d) => ({ id: d.id, name: d.name }))} />
@@ -195,50 +205,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
 
         {/* Weather */}
         <Widget id="weather" hidden={hidden}>
-          <Card className="h-full">
-            <CardHeader>
-              <div>
-                <CardTitle>Weather summary</CardTitle>
-                <CardDescription>{isSample ? "Sample values, not a forecast" : "Conditions for your saved location"}</CardDescription>
-              </div>
-              <DataBadge mode={isSample ? "demo" : "offline"} />
-            </CardHeader>
-            <CardContent>
-              {isSample ? (
-                <div>
-                  <div className="flex items-center gap-4">
-                    <CloudSun className="size-10 text-cyan" strokeWidth={1.5} />
-                    <div>
-                      <p className="text-[30px] font-semibold leading-none tabular-nums">9°C</p>
-                      <p className="mt-1 text-[12.5px] text-muted">Partly cloudy · sample</p>
-                    </div>
-                  </div>
-                  <dl className="mt-5 grid grid-cols-2 gap-2 text-[12.5px]">
-                    {[
-                      ["Wind", "14 km/h SW"],
-                      ["Gusts", "26 km/h"],
-                      ["Rain chance", "10%"],
-                      ["Visibility", "18 km"],
-                      ["Sunrise", "08:04"],
-                      ["Sunset", "15:53"],
-                    ].map(([k, v]) => (
-                      <div key={k} className="rounded-lg border border-line bg-surface-2/60 px-3 py-2">
-                        <dt className="text-subtle">{k}</dt>
-                        <dd className="mt-0.5 font-medium tabular-nums text-ink-2">{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ) : (
-                <EmptyState
-                  compact
-                  icon={CloudOff}
-                  title="Weather isn't connected yet"
-                  description="Forecasts appear here once a licensed weather provider is connected. We won't show estimated or invented conditions."
-                />
-              )}
-            </CardContent>
-          </Card>
+          <WeatherWidget ws={ws} isSample={isSample} />
         </Widget>
       </div>
 
@@ -351,7 +318,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
                   ))}
                 </ul>
               ) : (
-                <EmptyState compact icon={BookOpen} title="Your logbook is empty" description="Flights you record, or create from completed missions, will show here." />
+                <EmptyState compact icon={BookOpen} title="Your logbook is empty" description="Flights you record, or create from completed missions, will show here." action={ws.mode === "live" && !isSample ? <Button asChild size="sm" variant="secondary"><Link href="/app/logbook/new">Log a flight</Link></Button> : undefined} />
               )}
             </CardContent>
           </Card>
@@ -448,7 +415,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
                   </table>
                 </div>
               ) : (
-                <EmptyState compact icon={Plane} title="No drones registered" description="Register your aircraft to track hours, batteries and maintenance for each one." />
+                <EmptyState compact icon={Plane} title="No drones registered" description="Register your aircraft to track hours, batteries and maintenance for each one." action={ws.mode === "live" && !isSample ? <Button asChild size="sm" variant="secondary"><Link href="/app/drones/new">Add a drone</Link></Button> : undefined} />
               )}
             </CardContent>
           </Card>

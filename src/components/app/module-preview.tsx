@@ -9,31 +9,15 @@ import { getWorkspace } from "@/lib/workspace";
 import { hasFeature, minTierFor } from "@/lib/plans";
 
 export const MODULE_COPY: Record<string, { summary: string; coming: string[]; why: string }> = {
-  "/app/flight-checker": {
-    summary: "Search a UK postcode or pick a point on the map, choose date, time, aircraft and height, and get a structured briefing with sources and retrieval times.",
-    coming: ["Postcode and address search with an interactive map", "Airspace, FRZ, temporary restriction and NOTAM sections, kept separate", "Weather for the planned time", "A saved record of every check: location, time, aircraft, sources, result and warnings"],
-    why: "The full interface ships in Stage 2. Live UK aviation data is connected in Stage 3, once a properly licensed source is in place. We won't show airspace results from unverified data.",
-  },
-  "/app/weather": {
-    summary: "Hourly wind, gusts, direction, temperature, rain, visibility, cloud and daylight, compared against limits you set for each aircraft.",
-    coming: ["Hourly forecast charts", "Aircraft-specific assessment using your own limits", "Forecast confidence and data freshness"],
-    why: "Ships in Stage 2. Live forecasts need a licensed weather provider. Until one is connected, this page will run in a clearly labelled demo mode.",
-  },
+
+
   "/app/missions": {
     summary: "Plan missions with location, aircraft, time, height, duration, objectives, notes, flight check, weather review and pre-flight checklist.",
     coming: ["Calendar, list and map views", "Duplicate, complete and cancel missions", "Create logbook entries from completed missions"],
     why: "Ships in Stage 3, alongside live aviation data, so mission briefings use real checks rather than placeholders.",
   },
-  "/app/logbook": {
-    summary: "Record flights manually or from missions, with automatic totals, charts, and PDF and CSV exports.",
-    coming: ["Add, edit and delete flight records", "Totals, averages and monthly activity", "PDF and CSV reports"],
-    why: "Ships in Stage 2. The database tables and dashboard charts are already in place and fill up as soon as records exist.",
-  },
-  "/app/drones": {
-    summary: "Register each aircraft with manufacturer, model, serial number, weight, class mark, warranty, operator details, specifications and a photo.",
-    coming: ["Aircraft profile pages with history and total hours", "Archive and restore", "Secure image upload"],
-    why: "Ships in Stage 2. The drones table, plan limits (one drone on Free) and secure storage bucket are already in place.",
-  },
+
+
   "/app/batteries": {
     summary: "Track batteries, charge cycles, condition, notes and replacements, linked to aircraft.",
     coming: ["Battery statistics", "Maintenance reminders"],

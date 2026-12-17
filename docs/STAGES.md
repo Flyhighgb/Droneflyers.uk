@@ -17,4 +17,20 @@
 - Browser end-to-end test against local Supabase: every auth and settings flow above.
 - Unit tests, typecheck, lint, production build. 38 internal URLs crawled with no broken links; no horizontal overflow at 360px and 768px.
 
-**Not yet built** (shown in the app as "Arrives in Stage N" with an explanation): flight checker, weather, logbook and drones (Stage 2); missions and live aviation data (Stage 3); batteries, maintenance, business hub, documents (Stage 4); Stripe, admin panel (Stage 5).
+**Not yet built** at the end of Stage 1: flight checker, weather, logbook and drones (Stage 2); missions and live aviation data (Stage 3); batteries, maintenance, business hub, documents (Stage 4); Stripe, admin panel (Stage 5).
+
+## Stage 2 — complete (17 December 2026)
+
+**Built**
+- Drones: add, edit, archive, restore, mark in maintenance, delete (with confirmation). Photo upload to private storage (JPEG/PNG/WebP, 5 MB). Classification with live Flyer ID / Operator ID requirements from the CAA mass table. Manufacturer specs (with source) and the pilot's own operating limits. Profile page with flight history and totals. Free plan: one active drone, enforced by the database.
+- Logbook: add, edit, delete flights (UK time, duration, aircraft, location, purpose, pilot, weather, notes). Totals, monthly hours chart, hours by aircraft, filters. CSV and PDF export (Pro and above, refused by the server on Free with 403). Free shows the latest 50 flights; nothing is deleted.
+- Weather: Open-Meteo provider (off until configured), location search, use my location, map picking, saved locations (3 on Free, enforced by the database). Free: current conditions and daily summary. Pro: hourly wind/gust and precipitation charts, wind at 80/120 m, model-agreement confidence, comparison with the selected aircraft's limits, daylight hours within limits.
+- Flight checker: location, date/time (UK), aircraft and height. Briefing sections for airspace, temporary restrictions/NOTAMs, take-off and landing site, landowner permission, operational requirements (120 m limit, IDs, night and green light, aircraft status), regulatory permissions and weather. Every live check is stored with location, time, aircraft, height, sources with retrieval times, outcome, warnings and weather. Check history and re-run.
+- Dashboard: onboarding links to add a drone and log a flight; quick check passes the place to the flight checker; weather card shows live data for the first saved location when configured.
+
+**Verified**
+- 35 unit tests (forecast parsing, confidence, aircraft assessment, briefing rules, sun times, UK time conversion, CSV safety).
+- Browser end-to-end test against local Supabase, with stand-in weather and postcode servers (the real hosts are not reachable from the build environment): every flow above, including database-enforced plan limits and Pro gating. Stage 1 end-to-end test re-run and passing.
+- Demo workspace pages: sample labelling, no horizontal overflow at 360px.
+
+**Not yet connected**: live UK airspace and NOTAM data (Stage 3). Open-Meteo, postcodes.io and OpenFreeMap have not been called from the build environment; their parsers are tested against documented response formats.

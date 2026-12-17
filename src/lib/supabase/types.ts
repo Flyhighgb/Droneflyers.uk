@@ -82,6 +82,10 @@ export type FlightCheck = {
   longitude: number; location_label: string | null; planned_start: string; planned_height_m: number | null; outcome: CheckOutcome;
   data_mode: DataMode; sources: Json; findings: Json; warnings: Json; weather: Json | null; retrieved_at: string; created_at: string;
 };
+export type FlightLocation = {
+  id: string; organisation_id: string; created_by: string | null; name: string; latitude: number; longitude: number;
+  postcode: string | null; address: string | null; country_code: string; notes: string | null; created_at: string; updated_at: string;
+};
 export type Notification = {
   id: string; user_id: string; organisation_id: string | null; kind: NotificationKind; title: string; body: string | null;
   href: string | null; dedupe_key: string | null; read_at: string | null; created_at: string;
@@ -104,6 +108,7 @@ export type Database = {
       maintenance_records: Table<MaintenanceRecord, "organisation_id" | "kind" | "title">;
       missions: Table<Mission, "organisation_id" | "name">;
       flight_logs: Table<FlightLog, "organisation_id" | "started_at" | "duration_min">;
+      flight_locations: Table<FlightLocation, "organisation_id" | "name" | "latitude" | "longitude">;
       flight_checks: Table<FlightCheck, "organisation_id" | "latitude" | "longitude" | "planned_start" | "outcome" | "data_mode">;
       notifications: Table<Notification, "user_id" | "kind" | "title">;
       integration_status: Table<IntegrationStatus, "key" | "label">;
