@@ -140,7 +140,7 @@ export default async function MissionPage({ params, searchParams }: PageProps<"/
                 )}
               </dl>
               {m.latitude != null && m.longitude != null ? (
-                <FlightMap lat={m.latitude} lon={m.longitude} radiusM={m.max_height_m ? Math.max(m.max_height_m, 50) : undefined} className="h-52" />
+                <FlightMap lat={m.latitude} lon={m.longitude} radiusM={m.max_height_m ? Math.max(m.max_height_m, 50) : undefined} airspace className="h-64" />
               ) : null}
               {m.notes && <p className="whitespace-pre-line text-[13px] text-muted md:col-span-2">{m.notes}</p>}
             </CardContent>

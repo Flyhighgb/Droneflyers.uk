@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { parseIntervalMs } from "@/lib/time";
 import { checkFreshness, evaluateAirspace, evaluateNotams, type AirspaceRecord, type NotamRecord } from "@/lib/aviation/evaluate";
+import { intersectsBbox, sampleZoneRecords, zonesFromRecords, type Bbox, type ZoneCollection } from "@/lib/aviation/zones";
 
 /**
  * UK aviation data providers (airspace, Flight Restriction Zones, NOTAMs and
@@ -147,5 +148,50 @@ export async function aviationStatus(opts: { demo: boolean }): Promise<AviationS
   return {
     airspace: { live: fa.ok, reason: fa.ok ? undefined : fa.reason, updatedAt: a?.last_success_at ?? null },
     notam: { live: fn.ok, reason: fn.ok ? undefined : fn.reason, updatedAt: n?.last_success_at ?? null },
+  };
+}
+
+export type ZonesResult =
+  | { status: "ok"; mode: "live" | "demo"; zones: ZoneCollection; source: { name: string; licence: string; updatedAt: string | null } }
+  | { status: "unavailable"; reason: string };
+
+/**
+ * Airspace zones inside a map area, for the drone-zone overlay. Uses the same
+ * freshness rule as the flight checker: stale or missing data is reported as
+ * unavailable, never drawn as if it were current.
+ */
+export async function airspaceZones(opts: { demo: boolean }, bbox: Bbox): Promise<ZonesResult> {
+  const now = new Date();
+  if (opts.demo) {
+    const records = sampleZoneRecords().filter((r) => intersectsBbox(r.geometry, bbox));
+    return { status: "ok", mode: "demo", zones: zonesFromRecords(records, now, { sample: true }), source: { name: "FlightDesk sample data", licence: "Illustrative only — not aviation data", updatedAt: null } };
+  }
+  if (process.env.AVIATION_DATA === "off") return { status: "unavailable", reason: "Airspace data is switched off on this server." };
+  const st = await status("uk-airspace");
+  const fresh = checkFreshness(st, now, "airspace");
+  if (!fresh.ok) return { status: "unavailable", reason: fresh.reason };
+  const supabase = (await createClient())!;
+  const { data, error } = await supabase
+    .from("airspace_data")
+    .select("id, source, category, name, lower_limit_m, upper_limit_m, geometry, valid_from, valid_to, effective_cycle, licence")
+    .lte("min_lat", bbox.north)
+    .gte("max_lat", bbox.south)
+    .lte("min_lon", bbox.east)
+    .gte("max_lon", bbox.west)
+    .limit(2000);
+  if (error) return { status: "unavailable", reason: "The airspace data couldn't be read. Try again shortly." };
+  const rows = (data ?? []) as unknown as (AirspaceRecord & { licence: string | null })[];
+  const sources = [...new Set(rows.map((r) => r.source))];
+  const cycles = [...new Set(rows.map((r) => r.effective_cycle).filter(Boolean))];
+  const licences = [...new Set(rows.map((r) => r.licence).filter(Boolean))];
+  return {
+    status: "ok",
+    mode: "live",
+    zones: zonesFromRecords(rows, now),
+    source: {
+      name: sources.length ? `${sources.join(", ")}${cycles.length ? `, cycle ${cycles.join("/")}` : ""}` : "No zones in the loaded data for this area",
+      licence: licences.join("; "),
+      updatedAt: st?.last_success_at ?? null,
+    },
   };
 }

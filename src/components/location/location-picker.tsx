@@ -21,6 +21,8 @@ export function LocationPicker({
   radiusM,
   mapClassName,
   initialQuery,
+  initialView,
+  cooperativeGestures,
 }: {
   value: PickedLocation | null;
   onChange: (loc: PickedLocation) => void;
@@ -30,6 +32,8 @@ export function LocationPicker({
   radiusM?: number;
   mapClassName?: string;
   initialQuery?: string;
+  initialView?: { lat: number; lon: number; zoom: number };
+  cooperativeGestures?: boolean;
 }) {
   const id = useId();
   const [query, setQuery] = useState(initialQuery ?? "");
@@ -240,12 +244,15 @@ export function LocationPicker({
         lat={value?.lat ?? null}
         lon={value?.lon ?? null}
         radiusM={radiusM}
+        airspace
+        initialView={initialView}
+        cooperativeGestures={cooperativeGestures}
         onPick={(lat, lon) => {
           const label = formatCoords(lat, lon);
           setQuery(label);
           onChange({ lat, lon, label });
         }}
-        className={cn("h-64 sm:h-72", mapClassName)}
+        className={cn("h-72 sm:h-80", mapClassName)}
       />
 
       {value && (

@@ -109,7 +109,7 @@ export function BriefingView({ briefing: b, meta }: { briefing: Briefing; meta: 
               <DataBadge mode={demo ? "demo" : "live"} label={demo ? "Sample" : "Recorded"} />
             </CardHeader>
             <CardContent className="space-y-3">
-              <FlightMap lat={meta.lat} lon={meta.lon} radiusM={meta.heightM ? Math.max(meta.heightM, 50) : undefined} className="h-44" />
+              <FlightMap lat={meta.lat} lon={meta.lon} radiusM={meta.heightM ? Math.max(meta.heightM, 50) : undefined} airspace className="h-64" />
               <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-[12.5px]">
                 <dt className="text-subtle">Location</dt>
                 <dd className="text-ink-2">

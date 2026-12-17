@@ -2,16 +2,24 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import type { Map as MlMap, Marker } from "maplibre-gl";
+import type { Map as MlMap, Marker, MapGeoJSONFeature } from "maplibre-gl";
 import { MapPinOff } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AirspaceLegend, type AirspaceState } from "./airspace-legend";
+import { ZONE_COLOURS, ZONE_LEVEL_COPY, type ZoneLevel, type ZoneProperties } from "@/lib/aviation/zones";
 
 /**
- * Basemap only — the map shows where you are checking, not airspace. Tiles
- * from OpenFreeMap (OpenStreetMap data) unless NEXT_PUBLIC_MAP_STYLE_URL is set.
+ * Basemap from OpenFreeMap (OpenStreetMap data) unless NEXT_PUBLIC_MAP_STYLE_URL
+ * is set. With `airspace`, drone zones from /api/airspace are drawn on top:
+ * red for restricted, amber for controlled airspace. Areas without a zone are
+ * not shown as "clear": the legend says the map is not a permission to fly.
  */
 export const MAP_STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/positron";
 const UK_CENTRE: [number, number] = [-2.5, 54.3];
+/** Below this zoom the visible area is too large to load zones for. */
+export const AIRSPACE_MIN_ZOOM = 7;
+
+type MapLib = typeof import("maplibre-gl");
 
 export function FlightMap({
   lat,
@@ -19,19 +27,33 @@ export function FlightMap({
   onPick,
   className,
   radiusM,
+  airspace = false,
+  initialView,
+  cooperativeGestures = true,
 }: {
   lat: number | null;
   lon: number | null;
   onPick?: (lat: number, lon: number) => void;
   className?: string;
   radiusM?: number;
+  /** Draw drone zones (airspace) over the map. */
+  airspace?: boolean;
+  /** Where to start when no point is selected. */
+  initialView?: { lat: number; lon: number; zoom: number };
+  /** Require two fingers / Ctrl+scroll to move the map, so the page still scrolls. */
+  cooperativeGestures?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
+  const lib = useRef<MapLib | null>(null);
   const marker = useRef<Marker | null>(null);
   const pickRef = useRef(onPick);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [zones, setZones] = useState<AirspaceState>({ kind: "loading" });
+  const [legendOpen, setLegendOpen] = useState(true);
+  const initial = useRef(initialView);
+  const cooperative = useRef(cooperativeGestures);
 
   useEffect(() => {
     pickRef.current = onPick;
@@ -43,14 +65,16 @@ export function FlightMap({
     import("maplibre-gl")
       .then((maplibregl) => {
         if (cancelled || !el.current) return;
+        lib.current = maplibregl;
         maplibregl.setWorkerUrl(`${window.location.origin}/vendor/maplibre-gl-worker.mjs`);
+        const start = initial.current;
         const m = new maplibregl.Map({
           container: el.current,
           style: MAP_STYLE_URL,
-          center: UK_CENTRE,
-          zoom: 4.6,
+          center: start ? [start.lon, start.lat] : UK_CENTRE,
+          zoom: start?.zoom ?? 4.6,
           attributionControl: { compact: true },
-          cooperativeGestures: true,
+          cooperativeGestures: cooperative.current,
         });
         instance = m;
         m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -59,6 +83,8 @@ export function FlightMap({
         });
         m.on("load", () => {
           m.resize();
+          // Small maps start with the key folded so it doesn't hide the map.
+          if (el.current && el.current.clientHeight < 400) setLegendOpen(false);
           setReady(true);
         });
         // Keep the canvas sized to its container as layouts settle.
@@ -109,9 +135,89 @@ export function FlightMap({
     }
   }, [lat, lon, radiusM, ready]);
 
+  // Drone zones overlay.
+  useEffect(() => {
+    const m = map.current;
+    const maplibregl = lib.current;
+    if (!m || !ready || !airspace || !maplibregl) return;
+    const SRC = "airspace";
+    const byLevel = <T,>(restriction: T, caution: T, info: T) => ["match", ["get", "level"], "restriction", restriction, "caution", caution, info] as unknown as T;
+    m.addSource(SRC, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    // Zones go under the check radius so the chosen point stays visible.
+    const before = m.getLayer("check-radius") ? "check-radius" : undefined;
+    m.addLayer({ id: "airspace-fill", type: "fill", source: SRC, paint: { "fill-color": byLevel(ZONE_COLOURS.restriction, ZONE_COLOURS.caution, ZONE_COLOURS.info), "fill-opacity": byLevel(0.22, 0.14, 0.08) } }, before);
+    m.addLayer({ id: "airspace-line", type: "line", source: SRC, paint: { "line-color": byLevel(ZONE_COLOURS.restriction, ZONE_COLOURS.caution, ZONE_COLOURS.info), "line-width": byLevel(2, 1.5, 1), "line-opacity": 0.9 } }, before);
+
+    const setData = (d: unknown) => (m.getSource(SRC) as { setData: (d: unknown) => void } | undefined)?.setData(d);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let ctrl: AbortController | undefined;
+    const load = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        if (m.getZoom() < AIRSPACE_MIN_ZOOM) {
+          setZones({ kind: "zoom" });
+          return;
+        }
+        const b = m.getBounds();
+        const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((x) => x.toFixed(4)).join(",");
+        ctrl?.abort();
+        ctrl = new AbortController();
+        setZones((z) => (z.kind === "ok" ? { ...z, loading: true } : { kind: "loading" }));
+        try {
+          const res = await fetch(`/api/airspace?bbox=${bbox}`, { signal: ctrl.signal });
+          const body = await res.json();
+          if (body.status === "ok") {
+            setData(body.zones);
+            setZones({ kind: "ok", mode: body.mode, count: body.zones.features.length, source: body.source });
+          } else if (body.status === "zoom") setZones({ kind: "zoom" });
+          else {
+            setData({ type: "FeatureCollection", features: [] });
+            setZones({ kind: "unavailable", reason: body.reason ?? "Drone zones couldn't be loaded." });
+          }
+        } catch (err) {
+          if ((err as Error).name !== "AbortError") setZones({ kind: "unavailable", reason: "Drone zones couldn't be loaded. Check your connection." });
+        }
+      }, 250);
+    };
+
+    const popup = new maplibregl.Popup({ closeButton: true, maxWidth: "300px" });
+    const onClick = (e: { point: { x: number; y: number }; lngLat: { lng: number; lat: number } }) => {
+      const hits = m.queryRenderedFeatures([e.point.x, e.point.y], { layers: ["airspace-fill"] });
+      if (!hits.length) {
+        popup.remove();
+        return;
+      }
+      popup.setLngLat(e.lngLat).setDOMContent(zonePopup(hits)).addTo(m);
+      // Fold the key away so it doesn't cover the zone details.
+      setLegendOpen(false);
+    };
+    const enter = () => (m.getCanvas().style.cursor = "pointer");
+    const leave = () => (m.getCanvas().style.cursor = "");
+
+    m.on("moveend", load);
+    m.on("click", onClick);
+    m.on("mouseenter", "airspace-fill", enter);
+    m.on("mouseleave", "airspace-fill", leave);
+    load();
+    return () => {
+      clearTimeout(timer);
+      ctrl?.abort();
+      popup.remove();
+      m.off("moveend", load);
+      m.off("click", onClick);
+      m.off("mouseenter", "airspace-fill", enter);
+      m.off("mouseleave", "airspace-fill", leave);
+      if (!map.current) return;
+      if (m.getLayer("airspace-line")) m.removeLayer("airspace-line");
+      if (m.getLayer("airspace-fill")) m.removeLayer("airspace-fill");
+      if (m.getSource(SRC)) m.removeSource(SRC);
+    };
+  }, [airspace, ready]);
+
   return (
     <div className={cn("relative overflow-hidden rounded-xl border border-line bg-surface-2", className)}>
       <div ref={el} className="h-full w-full" aria-label={onPick ? "Map. Click to choose a point." : "Map of the selected location"} role="region" />
+      {airspace && ready && !failed && <AirspaceLegend state={zones} open={legendOpen} onOpenChange={setLegendOpen} />}
       {failed && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-2 p-4 text-center text-[13px] text-muted">
           <MapPinOff className="size-5 text-subtle" />
@@ -120,6 +226,35 @@ export function FlightMap({
       )}
     </div>
   );
+}
+
+/** Popup listing every zone under the clicked point. Built from DOM nodes so zone names are never parsed as HTML. */
+function zonePopup(hits: MapGeoJSONFeature[]) {
+  const seen = new Set<string>();
+  const zones = hits
+    .map((h) => h.properties as unknown as ZoneProperties)
+    .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
+    .sort((a, b) => Number(b.rank) - Number(a.rank));
+  const root = document.createElement("div");
+  root.style.cssText = "font: 12.5px/1.45 system-ui, sans-serif; color: #0b1220; max-height: 260px; overflow: auto; padding-right: 8px";
+  const add = (parent: HTMLElement, tag: string, text: string, css = "") => {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    if (css) n.style.cssText = css;
+    parent.appendChild(n);
+    return n;
+  };
+  for (const z of zones) {
+    const level = (z.level in ZONE_COLOURS ? z.level : "info") as ZoneLevel;
+    const box = add(root, "div", "", "padding: 4px 0 6px; border-bottom: 1px solid #e5e7eb");
+    add(box, "div", `${ZONE_LEVEL_COPY[level].label} · ${z.categoryLabel}`, `font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: ${ZONE_COLOURS[level]}`);
+    add(box, "div", z.name, "font-weight: 600");
+    add(box, "div", `Height: ${z.limits}`);
+    add(box, "div", `Source: ${z.source}${z.cycle ? `, cycle ${z.cycle}` : ""}`, "color: #536077");
+    if (String(z.sample) === "true") add(box, "div", "Sample zone for the demo. Not real airspace.", "color: #9333ea");
+  }
+  add(root, "div", "Run a flight check for the full briefing, including permissions and NOTAMs.", "padding-top: 6px; color: #536077");
+  return root;
 }
 
 function circle(lat: number, lon: number, radiusM: number) {
