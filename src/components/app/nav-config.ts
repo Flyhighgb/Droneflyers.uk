@@ -49,16 +49,16 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     title: "Fleet",
     items: [
       { href: "/app/drones", label: "Drones", icon: Plane, keywords: ["aircraft", "fleet"] },
-      { href: "/app/batteries", label: "Batteries", icon: BatteryCharging, feature: "batteries", stage: 4, keywords: ["cycles"] },
-      { href: "/app/maintenance", label: "Maintenance", icon: Wrench, feature: "maintenance", stage: 4, keywords: ["repairs", "inspection"] },
+      { href: "/app/batteries", label: "Batteries", icon: BatteryCharging, feature: "batteries", keywords: ["cycles"] },
+      { href: "/app/maintenance", label: "Maintenance", icon: Wrench, feature: "maintenance", keywords: ["repairs", "inspection"] },
     ],
   },
   {
     title: "Business",
     items: [
-      { href: "/app/customers", label: "Customers", icon: Users, feature: "customers", stage: 4, keywords: ["clients", "crm"] },
-      { href: "/app/jobs", label: "Jobs", icon: BriefcaseBusiness, feature: "jobs", stage: 4, keywords: ["work", "schedule"] },
-      { href: "/app/documents", label: "Documents", icon: FileText, feature: "documents", stage: 4, keywords: ["risk assessment", "reports"] },
+      { href: "/app/customers", label: "Customers", icon: Users, feature: "customers", keywords: ["clients", "crm"] },
+      { href: "/app/jobs", label: "Jobs", icon: BriefcaseBusiness, feature: "jobs", keywords: ["work", "schedule"] },
+      { href: "/app/documents", label: "Documents", icon: FileText, feature: "documents", keywords: ["risk assessment", "reports"] },
     ],
   },
 ];

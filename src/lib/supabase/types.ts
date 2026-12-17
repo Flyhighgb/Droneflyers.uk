@@ -4,7 +4,7 @@
  * regenerate with:  npx supabase gen types typescript --project-id <id> > src/lib/supabase/types.ts
  */
 
-type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type PlanTier = "free" | "pro" | "professional" | "teams";
 export type SubscriptionStatus = "active" | "trialing" | "past_due" | "unpaid" | "canceled" | "incomplete" | "incomplete_expired" | "paused";
@@ -59,12 +59,12 @@ export type Drone = {
 export type Battery = {
   id: string; organisation_id: string; drone_id: string | null; created_by: string | null; label: string; serial_number: string | null;
   capacity_mah: number | null; purchase_date: string | null; charge_cycles: number; condition: BatteryCondition; retired_at: string | null;
-  replaced_by: string | null; notes: string | null; created_at: string; updated_at: string;
+  replaced_by: string | null; notes: string | null; cycle_alert_at: number | null; next_check_on: string | null; created_at: string; updated_at: string;
 };
 export type MaintenanceRecord = {
   id: string; organisation_id: string; drone_id: string | null; battery_id: string | null; created_by: string | null; kind: MaintenanceKind;
   title: string; performed_on: string | null; due_on: string | null; completed: boolean; cost_pence: number | null; notes: string | null;
-  created_at: string; updated_at: string;
+  repeat_days: number | null; created_at: string; updated_at: string;
 };
 export type Mission = {
   id: string; organisation_id: string; created_by: string | null; name: string; location_id: string | null; latitude: number | null;
@@ -101,6 +101,27 @@ export type NotamRow = {
   radius_nm: number | null; lower_limit_ft: number | null; upper_limit_ft: number | null; valid_from: string | null; valid_to: string | null;
   raw_text: string; retrieved_at: string; created_at: string;
 };
+export type JobStatus = "enquiry" | "quoted" | "scheduled" | "in_progress" | "completed" | "cancelled";
+export type DocumentKind = "site_assessment" | "risk_assessment" | "preflight_checklist" | "operational_notes" | "postflight_report" | "client_report" | "other";
+export type DocumentStatus = "draft" | "final" | "archived";
+export type Customer = {
+  id: string; organisation_id: string; created_by: string | null; name: string; company: string | null; email: string | null; phone: string | null;
+  address_line1: string | null; address_line2: string | null; town: string | null; postcode: string | null; country_code: string; notes: string | null;
+  created_at: string; updated_at: string;
+};
+export type Job = {
+  id: string; organisation_id: string; created_by: string | null; customer_id: string | null; title: string; status: JobStatus;
+  location_label: string | null; latitude: number | null; longitude: number | null; scheduled_start: string | null; scheduled_end: string | null;
+  drone_ids: string[]; requirements: string | null; notes: string | null; quote_pence: number | null; created_at: string; updated_at: string;
+};
+export type DocumentTemplate = {
+  id: string; organisation_id: string | null; kind: DocumentKind; name: string; schema: Json; version: number; created_at: string; updated_at: string;
+};
+export type DocumentRow = {
+  id: string; organisation_id: string; created_by: string | null; template_id: string | null; kind: DocumentKind; title: string;
+  job_id: string | null; mission_id: string | null; drone_id: string | null; content: Json; file_path: string | null; status: DocumentStatus;
+  created_at: string; updated_at: string;
+};
 export type IntegrationStatus = {
   key: string; label: string; configured: boolean; last_success_at: string | null; last_error_at: string | null;
   last_error: string | null; stale_after: string; updated_at: string;
@@ -125,11 +146,16 @@ export type Database = {
       airspace_data: Table<AirspaceData, "source" | "category" | "name" | "geometry" | "retrieved_at">;
       notams: Table<NotamRow, "source" | "notam_id" | "raw_text" | "retrieved_at">;
       integration_status: Table<IntegrationStatus, "key" | "label">;
+      customers: Table<Customer, "organisation_id" | "name">;
+      jobs: Table<Job, "organisation_id" | "title">;
+      document_templates: Table<DocumentTemplate, "kind" | "name">;
+      documents: Table<DocumentRow, "organisation_id" | "kind" | "title">;
     };
     Views: { [_ in never]: never };
     Functions: {
       org_tier: { Args: { org: string }; Returns: PlanTier };
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
+      refresh_notifications: { Args: Record<string, never>; Returns: number };
     };
     Enums: { plan_tier: PlanTier };
     CompositeTypes: { [_ in never]: never };

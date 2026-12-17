@@ -432,18 +432,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
                   <CardTitle>Battery health</CardTitle>
                   <CardDescription>From your recorded cycles and condition</CardDescription>
                 </div>
+                <Link href="/app/batteries" className="text-[12.5px] text-[#8fb3ff] hover:text-cyan">
+                  View all
+                </Link>
               </CardHeader>
               <CardContent>
                 {data.batteries.length ? (
                   <ul className="space-y-2">
                     {data.batteries.slice(0, 4).map((b) => (
-                      <li key={b.id} className="flex items-center gap-3 text-[13px]">
-                        <BatteryCharging className="size-4 text-subtle" />
-                        <span className="flex-1 truncate">{b.label}</span>
-                        <span className="tabular-nums text-muted">{b.charge_cycles} cycles</span>
-                        <Badge tone={CONDITION_TONE[b.condition]} className="capitalize">
-                          {b.condition}
-                        </Badge>
+                      <li key={b.id}>
+                        <Link href={isSample && ws.mode === "live" ? "/app/batteries" : `/app/batteries/${b.id}`} className="flex items-center gap-3 text-[13px] hover:text-ink">
+                          <BatteryCharging className="size-4 text-subtle" />
+                          <span className="flex-1 truncate">{b.label}</span>
+                          <span className="tabular-nums text-muted">{b.charge_cycles} cycles</span>
+                          <Badge tone={CONDITION_TONE[b.condition]} className="capitalize">
+                            {b.condition}
+                          </Badge>
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -462,6 +467,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
                   <CardTitle>Maintenance reminders</CardTitle>
                   <CardDescription>Open items with a due date</CardDescription>
                 </div>
+                <Link href="/app/maintenance" className="text-[12.5px] text-[#8fb3ff] hover:text-cyan">
+                  View all
+                </Link>
               </CardHeader>
               <CardContent>
                 {data.maintenance.length ? (
@@ -469,15 +477,17 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
                     {data.maintenance.slice(0, 4).map((m) => {
                       const overdue = m.due_on ? new Date(m.due_on) < new Date(today.toDateString()) : false;
                       return (
-                        <li key={m.id} className="flex items-start gap-3 text-[13px]">
-                          {overdue ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" /> : <Wrench className="mt-0.5 size-4 shrink-0 text-subtle" />}
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate">{m.title}</span>
-                            <span className="text-[12px] text-muted">{droneName(m.drone_id)}</span>
-                          </span>
-                          <span className={cn("shrink-0 text-[12px] tabular-nums", overdue ? "text-danger" : "text-muted")}>
-                            {overdue ? "Overdue" : m.due_on ? new Date(m.due_on).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}
-                          </span>
+                        <li key={m.id}>
+                          <Link href={isSample && ws.mode === "live" ? "/app/maintenance" : `/app/maintenance/${m.id}`} className="flex items-start gap-3 text-[13px] hover:text-ink">
+                            {overdue ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" /> : <Wrench className="mt-0.5 size-4 shrink-0 text-subtle" />}
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate">{m.title}</span>
+                              <span className="text-[12px] text-muted">{droneName(m.drone_id)}</span>
+                            </span>
+                            <span className={cn("shrink-0 text-[12px] tabular-nums", overdue ? "text-danger" : "text-muted")}>
+                              {overdue ? "Overdue" : m.due_on ? new Date(m.due_on).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}
+                            </span>
+                          </Link>
                         </li>
                       );
                     })}

@@ -3,6 +3,7 @@ import { AppFrame } from "@/components/app/app-frame";
 import { getWorkspace } from "@/lib/workspace";
 import { getDemoDashboard } from "@/lib/demo/dataset";
 import { createClient } from "@/lib/supabase/server";
+import { refreshNotifications } from "@/lib/data/notifications";
 
 // Every page here depends on the signed-in user.
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 async function getBellItems(userId: string) {
   const supabase = await createClient();
   if (!supabase) return [];
+  await refreshNotifications();
   const { data } = await supabase
     .from("notifications")
     .select("id, title, body, href, read_at, created_at")

@@ -42,7 +42,7 @@ export function FlightForm({ flight, drones, defaultDrone, defaultPilot }: { fli
 
       <FormSection title="Flight" description="When, with what, and for how long.">
         <Field label="Aircraft" htmlFor="drone_id" error={e("drone_id")} className="sm:col-span-2">
-          <NativeSelect id="drone_id" name="drone_id" defaultValue={v("drone_id", flight?.drone_id ?? defaultDrone)}>
+          <NativeSelect key={v("drone_id", flight?.drone_id ?? defaultDrone)} id="drone_id" name="drone_id" defaultValue={v("drone_id", flight?.drone_id ?? defaultDrone)}>
             <option value="">No aircraft selected</option>
             {drones.map((d) => (
               <option key={d.id} value={d.id}>

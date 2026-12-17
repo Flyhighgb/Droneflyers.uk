@@ -25,6 +25,7 @@ export type MissionFormValues = {
   objectives: string;
   notes: string;
   checklist: string;
+  job_id: string;
 };
 
 export function MissionForm({
@@ -34,6 +35,7 @@ export function MissionForm({
   canSave,
   limitNote,
   minDate,
+  jobs = [],
 }: {
   initial: MissionFormValues;
   drones: { id: string; name: string }[];
@@ -41,6 +43,7 @@ export function MissionForm({
   canSave: boolean;
   limitNote: string | null;
   minDate: string;
+  jobs?: { id: string; name: string }[];
 }) {
   const [state, action] = useActionState<FormState, FormData>(saveMission, {});
   const [loc, setLoc] = useState<PickedLocation | null>(initial.location);
@@ -51,6 +54,7 @@ export function MissionForm({
   return (
     <form action={action} noValidate>
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
+      {jobs.length === 0 && initial.job_id && <input type="hidden" name="job_id" value={initial.job_id} />}
       <input type="hidden" name="lat" value={loc?.lat ?? ""} />
       <input type="hidden" name="lon" value={loc?.lon ?? ""} />
       <input type="hidden" name="location_label" value={loc?.label ?? ""} />
@@ -61,13 +65,13 @@ export function MissionForm({
           <Input id="name" name="name" defaultValue={v("name")} placeholder="e.g. Roof inspection, 14 Mill Lane" required />
         </Field>
         <Field label="Status" htmlFor="status" error={e("status")}>
-          <NativeSelect id="status" name="status" defaultValue={v("status")}>
+          <NativeSelect key={v("status")} id="status" name="status" defaultValue={v("status")}>
             <option value="planned">Planned</option>
             <option value="draft">Draft</option>
           </NativeSelect>
         </Field>
         <Field label="Aircraft" htmlFor="drone_id" error={e("drone_id")}>
-          <NativeSelect id="drone_id" name="drone_id" defaultValue={v("drone_id")}>
+          <NativeSelect key={v("drone_id")} id="drone_id" name="drone_id" defaultValue={v("drone_id")}>
             <option value="">No aircraft selected</option>
             {drones.map((d) => (
               <option key={d.id} value={d.id}>
@@ -76,6 +80,18 @@ export function MissionForm({
             ))}
           </NativeSelect>
         </Field>
+        {jobs.length > 0 && (
+          <Field label="Business Hub job" htmlFor="job_id" error={e("job_id")} className="sm:col-span-2">
+            <NativeSelect key={v("job_id")} id="job_id" name="job_id" defaultValue={v("job_id")}>
+              <option value="">Not linked to a job</option>
+              {jobs.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
         <Field label="Date" htmlFor="date" error={e("date")}>
           <Input id="date" name="date" type="date" min={initial.id ? undefined : minDate} defaultValue={v("date")} />
         </Field>

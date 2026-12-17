@@ -5,7 +5,7 @@ import type { MissionFormValues } from "./mission-form";
 
 export function formValues(m?: Mission | null): MissionFormValues {
   if (!m)
-    return { name: "", status: "planned", date: "", time: "", duration: "30", max_height_m: "60", drone_id: "", location: null, objectives: "", notes: "", checklist: STARTER_CHECKLIST.join("\n") };
+    return { name: "", status: "planned", date: "", time: "", duration: "30", max_height_m: "60", drone_id: "", location: null, objectives: "", notes: "", checklist: STARTER_CHECKLIST.join("\n"), job_id: "" };
   const when = m.scheduled_start ? utcToZoned(new Date(m.scheduled_start)) : null;
   return {
     id: m.id,
@@ -20,5 +20,6 @@ export function formValues(m?: Mission | null): MissionFormValues {
     objectives: m.objectives ?? "",
     notes: m.notes ?? "",
     checklist: parseChecklist(m.checklist).map((i) => i.text).join("\n"),
+    job_id: m.job_id ?? "",
   };
 }

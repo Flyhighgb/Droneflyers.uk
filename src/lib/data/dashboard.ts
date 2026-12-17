@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { BatteryCondition, DroneStatus, MaintenanceKind, MissionStatus, NotificationKind } from "@/lib/supabase/types";
 import type { Workspace } from "@/lib/workspace";
 import { getDemoDashboard } from "@/lib/demo/dataset";
+import { refreshNotifications } from "@/lib/data/notifications";
 
 export type DashboardData = {
   mode: "live" | "demo";
@@ -22,6 +23,7 @@ export async function getDashboardData(ws: Workspace, opts: { sample?: boolean }
   const supabase = await createClient();
   if (!supabase || !ws.organisation) return { mode: "live", ...EMPTY, error: ws.setupError };
   const org = ws.organisation.id;
+  await refreshNotifications();
 
   const since = new Date();
   since.setMonth(since.getMonth() - 12);

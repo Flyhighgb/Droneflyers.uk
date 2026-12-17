@@ -7,6 +7,7 @@ import { hasFeature } from "@/lib/plans";
 import { getMission } from "@/lib/data/missions";
 import { listDroneOptions } from "@/lib/data/drones";
 import { listLocations } from "@/lib/data/locations";
+import { listJobOptions } from "@/lib/data/business";
 import { todayUk } from "@/lib/time";
 import { MissionForm } from "../../mission-form";
 import { formValues } from "../../form-values";
@@ -19,12 +20,12 @@ export default async function EditMissionPage({ params }: PageProps<"/app/missio
   if (ws.mode === "demo" || !hasFeature(ws.tier, "missions")) redirect(`/app/missions/${id}`);
   const found = await getMission(ws, id);
   if (!found) notFound();
-  const [drones, { locations, canSave, limitNote }] = await Promise.all([listDroneOptions(ws), listLocations(ws)]);
+  const [drones, { locations, canSave, limitNote }, jobs] = await Promise.all([listDroneOptions(ws), listLocations(ws), hasFeature(ws.tier, "jobs") ? listJobOptions(ws) : []]);
   return (
     <PageBody className="max-w-5xl">
       <PageHeader title={`Edit ${found.mission.name}`} />
       <Card className="mt-6 p-5 sm:p-6">
-        <MissionForm initial={formValues(found.mission)} drones={drones.map((d) => ({ id: d.id, name: d.name }))} saved={locations} canSave={canSave} limitNote={limitNote} minDate={todayUk()} />
+        <MissionForm initial={formValues(found.mission)} drones={drones.map((d) => ({ id: d.id, name: d.name }))} saved={locations} canSave={canSave} limitNote={limitNote} minDate={todayUk()} jobs={jobs} />
       </Card>
     </PageBody>
   );

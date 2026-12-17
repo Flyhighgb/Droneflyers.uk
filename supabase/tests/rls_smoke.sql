@@ -88,5 +88,72 @@ begin
   select count(*) into n from missions; assert n = 1, 'but existing missions stay readable';
 end $$;
 
+-- Stage 4: batteries/maintenance on Pro; Business Hub and documents on Professional.
+reset role;
+update subscriptions set status = 'active', tier = 'pro' where organisation_id = current_setting('test.a_org')::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', true);
+do $$
+declare a_org uuid := current_setting('test.a_org')::uuid; failed boolean; n int; d uuid; bat uuid; m uuid;
+begin
+  select id into d from drones where organisation_id = a_org limit 1;
+  insert into batteries (organisation_id, drone_id, label, charge_cycles, cycle_alert_at, next_check_on)
+    values (a_org, d, 'Pack 1', 150, 150, (now() at time zone 'Europe/London')::date + 2) returning id into bat;
+  insert into maintenance_records (organisation_id, drone_id, kind, title, due_on)
+    values (a_org, d, 'inspection', 'Prop check', (now() at time zone 'Europe/London')::date - 1) returning id into m;
+  failed := false;
+  begin insert into customers (organisation_id, name) values (a_org, 'Client');
+  exception when insufficient_privilege then failed := true; end;
+  assert failed, 'customers gated on pro plan';
+  failed := false;
+  begin insert into documents (organisation_id, kind, title) values (a_org, 'risk_assessment', 'RA');
+  exception when insufficient_privilege then failed := true; end;
+  assert failed, 'documents gated on pro plan';
+  -- System templates are readable but not writable.
+  select count(*) into n from document_templates where organisation_id is null; assert n = 6, 'six system templates readable';
+  update document_templates set name = 'Hacked' where organisation_id is null;
+  get diagnostics n = row_count; assert n = 0, 'system templates are read-only';
+  -- Notifications come only from recorded conditions, once each.
+  select refresh_notifications() into n; assert n = 3, format('three reminders created (got %s)', n);
+  select refresh_notifications() into n; assert n = 0, 'reminders are deduplicated';
+  select count(*) into n from notifications where kind = 'maintenance_due' and title = 'Maintenance overdue'; assert n = 1, 'overdue maintenance reminder';
+  select count(*) into n from notifications where kind = 'battery_maintenance'; assert n = 2, 'battery threshold and check reminders';
+  -- Users can't insert notifications directly.
+  failed := false;
+  begin insert into notifications (user_id, kind, title) values ('00000000-0000-0000-0000-0000000000a1', 'system', 'Fake');
+  exception when insufficient_privilege then failed := true; end;
+  assert failed, 'notifications cannot be forged';
+  -- Respect the in-app preference.
+  update profiles set notification_prefs = '{"maintenance_due":{"inApp":false}}' where id = '00000000-0000-0000-0000-0000000000a1';
+  insert into maintenance_records (organisation_id, drone_id, kind, title, due_on) values (a_org, d, 'repair', 'Arm', (now() at time zone 'Europe/London')::date);
+  select refresh_notifications() into n; assert n = 0, 'maintenance reminders respect preferences';
+end $$;
+
+reset role;
+update subscriptions set tier = 'professional' where organisation_id = current_setting('test.a_org')::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', true);
+do $$
+declare a_org uuid := current_setting('test.a_org')::uuid; c uuid; j uuid; n int;
+begin
+  insert into customers (organisation_id, name) values (a_org, 'Client') returning id into c;
+  insert into jobs (organisation_id, customer_id, title, status, scheduled_start) values (a_org, c, 'Survey', 'scheduled', now() + interval '3 hours') returning id into j;
+  insert into document_templates (organisation_id, kind, name) values (a_org, 'risk_assessment', 'Our RA');
+  insert into documents (organisation_id, kind, title, job_id) values (a_org, 'risk_assessment', 'RA', j);
+  select refresh_notifications() into n; assert n = 1, 'job reminder created';
+end $$;
+
+-- Bob sees none of Alice's Stage 4 records or templates.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b2', true);
+do $$
+declare n int;
+begin
+  select count(*) into n from batteries; assert n = 0, 'bob sees no batteries';
+  select count(*) into n from customers; assert n = 0, 'bob sees no customers';
+  select count(*) into n from documents; assert n = 0, 'bob sees no documents';
+  select count(*) into n from document_templates; assert n = 6, 'bob sees only system templates';
+  select count(*) into n from notifications; assert n = 0, 'bob sees no alice notifications';
+end $$;
+
 select 'RLS SMOKE TEST PASSED' as result;
 rollback;

@@ -31,6 +31,7 @@ const schema = z
     objectives: optText(2000),
     notes: optText(4000),
     checklist: z.string().max(12000, "The checklist is too long."),
+    job_id: z.string().regex(/^[0-9a-f-]{36}$/i).or(z.literal("")).default(""),
   })
   .superRefine((v, ctx) => {
     if (v.status === "planned") {
@@ -82,7 +83,14 @@ export async function saveMission(_: FormState, fd: FormData): Promise<FormState
     objectives: v.objectives,
     notes: v.notes,
     checklist: checklistFromText(v.checklist, previous),
+    job_id: null as string | null,
   };
+  if (v.job_id) {
+    // Linking to a Business Hub job: the job must be in this workspace.
+    const { data: job } = await supabase.from("jobs").select("id").eq("id", v.job_id).eq("organisation_id", ws.organisation!.id).maybeSingle();
+    if (!job) return { error: "That job couldn't be found.", values: raw };
+    row.job_id = job.id;
+  }
   let id = v.id;
   if (id) {
     const { error } = await supabase.from("missions").update(row).eq("id", id).eq("organisation_id", ws.organisation!.id);

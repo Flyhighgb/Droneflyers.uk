@@ -22,12 +22,16 @@ function demoMission(id: string, name: string, days: number, h: number, m: numbe
 }
 
 export function demoMissions(): Mission[] {
-  return [
+  const list = [
     demoMission("m1", "Roof inspection · Client A", 1, 10, 30, "Sample: client rooftop", 53.3498, -1.8126, "d1", "planned", 4),
     demoMission("m2", "Estate photography", 4, 14, 0, "Sample: country estate", 52.95, -1.15, "d2", "planned"),
     demoMission("m3", "Practice: orbit shots", 9, 9, 0, "Sample: club flying field", 50.6107, -2.4537, "d2", "draft"),
     demoMission("m4", "Survey: field boundary", -6, 11, 0, "Sample: farm survey", 53.1, -1.4, "d1", "completed", 10),
   ];
+  // Sample Business Hub links.
+  list[0].job_id = "j1";
+  list[1].job_id = "j2";
+  return list;
 }
 
 export type MissionView = "upcoming" | "past" | "drafts";

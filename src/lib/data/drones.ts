@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Drone, FlightLog, Battery, MaintenanceRecord } from "@/lib/supabase/types";
 import type { Workspace } from "@/lib/workspace";
-import { DEMO_DRONES, getDemoFlights } from "@/lib/demo/dataset";
+import { DEMO_BATTERIES, DEMO_DRONES, DEMO_MAINTENANCE, getDemoFlights } from "@/lib/demo/dataset";
 import { parseSpecs, type DroneSpecs } from "@/lib/drone-specs";
 
 export type DroneListItem = Drone & { flights: number; minutes: number; lastFlown: string | null; imageUrl: string | null };
@@ -58,7 +58,10 @@ export async function getDroneProfile(ws: Workspace, id: string): Promise<DroneP
   if (ws.mode === "demo") {
     const drone = DEMO_DRONES.find((d) => d.id === id);
     if (!drone) return null;
-    return { drone, imageUrl: null, flights: getDemoFlights().filter((f) => f.drone_id === id).reverse(), batteries: [], maintenance: [] };
+    return { drone, imageUrl: null, flights: getDemoFlights().filter((f) => f.drone_id === id).reverse(),
+      batteries: DEMO_BATTERIES.filter((b) => b.drone_id === id),
+      maintenance: DEMO_MAINTENANCE.filter((m) => m.drone_id === id).sort((a, b) => (b.performed_on ?? b.due_on ?? "").localeCompare(a.performed_on ?? a.due_on ?? "")),
+    };
   }
   const supabase = await createClient();
   if (!supabase || !ws.organisation || !/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -67,7 +70,7 @@ export async function getDroneProfile(ws: Workspace, id: string): Promise<DroneP
   const [flights, batteries, maintenance, urls] = await Promise.all([
     supabase.from("flight_logs").select("*").eq("drone_id", id).order("started_at", { ascending: false }),
     supabase.from("batteries").select("*").eq("drone_id", id).order("label"),
-    supabase.from("maintenance_records").select("*").eq("drone_id", id).order("created_at", { ascending: false }),
+    supabase.from("maintenance_records").select("*").eq("drone_id", id).order("completed").order("due_on").order("performed_on", { ascending: false }),
     signedUrls(drone.image_path ? [drone.image_path] : []),
   ]);
   return {

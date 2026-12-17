@@ -14,31 +14,6 @@ export const MODULE_COPY: Record<string, { summary: string; coming: string[]; wh
 
 
 
-  "/app/batteries": {
-    summary: "Track batteries, charge cycles, condition, notes and replacements, linked to aircraft.",
-    coming: ["Battery statistics", "Maintenance reminders"],
-    why: "Ships in Stage 4. Records are entered by you; FlightDesk does not read hardware telemetry.",
-  },
-  "/app/maintenance": {
-    summary: "Record inspections, propeller and battery replacements, repairs and equipment issues, with reminders.",
-    coming: ["Maintenance history per aircraft", "Due-date reminders and notifications"],
-    why: "Ships in Stage 4.",
-  },
-  "/app/customers": {
-    summary: "Customer records with contact details, addresses, notes and job history.",
-    coming: ["Add and edit customers", "Job history per customer"],
-    why: "Ships in Stage 4 as part of the Business Hub.",
-  },
-  "/app/jobs": {
-    summary: "Jobs from enquiry to completion, with customer, location, schedule, aircraft, requirements, notes and deliverables.",
-    coming: ["Statuses: enquiry, quoted, scheduled, in progress, completed, cancelled", "Scheduling and aircraft assignment"],
-    why: "Ships in Stage 4 as part of the Business Hub.",
-  },
-  "/app/documents": {
-    summary: "Editable site assessments, risk assessments, pre-flight checklists, operational notes, post-flight and client reports, with PDF export.",
-    coming: ["Editable templates", "PDF export"],
-    why: "Ships in Stage 4. Templates are a starting point and won't claim to satisfy every regulatory requirement.",
-  },
   "/app/admin": {
     summary: "Users, subscriptions, revenue, usage, reported issues, integration health, failed jobs, feature access and audit logs.",
     coming: ["Operational monitoring for external APIs and stale data", "Audit log viewer"],

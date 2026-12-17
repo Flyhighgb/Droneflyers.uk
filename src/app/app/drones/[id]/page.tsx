@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BatteryCharging, BookOpen, FileText, Plane, Plus, Wrench } from "lucide-react";
+import { ArrowLeft, BatteryCharging, BookOpen, FileText, Paperclip, Plane, Plus, Wrench } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,13 @@ import { droneName, getDroneProfile } from "@/lib/data/drones";
 import { classMarkLabel, idRequirements, parseSpecs, STATUS_BADGE } from "@/lib/drone-specs";
 import { formatDuration } from "@/lib/utils";
 import { DroneActions } from "../drone-actions";
+import { FileUpload } from "@/components/app/file-upload";
+import { listDocuments } from "@/lib/data/business";
+import { hasFeature } from "@/lib/plans";
+import { conditionMeta } from "@/lib/batteries";
+import { DUE_META, dueState } from "@/lib/maintenance";
+import { docKindLabel } from "@/lib/documents/schema";
+import { todayUk } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Aircraft" };
 
@@ -43,6 +50,15 @@ export default async function DroneProfilePage({ params, searchParams }: PagePro
   const m = specs.manufacturer ?? {};
   const l = specs.limits ?? {};
   const hasLimits = Object.values(l).some((x) => x != null);
+  const demo = ws.mode === "demo";
+  const maintAllowed = demo || hasFeature(ws.tier, "maintenance");
+  const battAllowed = demo || hasFeature(ws.tier, "batteries");
+  const docsAllowed = demo || hasFeature(ws.tier, "documents");
+  const canMaint = !demo && maintAllowed;
+  const canBatt = !demo && battAllowed;
+  const canDocs = !demo && docsAllowed;
+  const docs = docsAllowed || ws.mode === "live" ? (await listDocuments(ws, { droneId: drone.id })).documents : [];
+  const today = todayUk();
 
   return (
     <PageBody>
@@ -90,7 +106,7 @@ export default async function DroneProfilePage({ params, searchParams }: PagePro
         ))}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <div className="space-y-4 lg:col-span-2">
           <Card>
             <CardHeader>
@@ -129,26 +145,49 @@ export default async function DroneProfilePage({ params, searchParams }: PagePro
             </CardContent>
           </Card>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <Card>
               <CardHeader>
                 <div>
-                  <CardTitle>Maintenance history</CardTitle>
+                  <CardTitle>Maintenance</CardTitle>
                   <CardDescription>Inspections, repairs and replacements</CardDescription>
                 </div>
+                {canMaint && (
+                  <Button asChild variant="secondary" size="sm">
+                    <Link href={`/app/maintenance/new?drone=${drone.id}`}>
+                      <Plus /> Add
+                    </Link>
+                  </Button>
+                )}
               </CardHeader>
               <CardContent>
                 {p.maintenance.length ? (
-                  <ul className="space-y-2 text-[13px]">
-                    {p.maintenance.map((r) => (
-                      <li key={r.id} className="flex justify-between gap-3">
-                        <span>{r.title}</span>
-                        <span className="text-muted">{fmtDate(r.performed_on ?? r.due_on)}</span>
-                      </li>
-                    ))}
+                  <ul className="divide-y divide-line">
+                    {p.maintenance.slice(0, 6).map((r) => {
+                      const st = DUE_META[dueState(r, today)];
+                      return (
+                        <li key={r.id}>
+                          <Link href={`/app/maintenance/${r.id}`} className="flex items-center gap-2 py-2 text-[13px] hover:text-ink">
+                            <span className="min-w-0 flex-1 truncate">{r.title}</span>
+                            <span className="shrink-0 text-muted">{fmtDate(r.performed_on ?? r.due_on)}</span>
+                            <Badge tone={st.tone}>{st.label}</Badge>
+                          </Link>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
-                  <EmptyState compact icon={Wrench} title="No maintenance recorded" description="Maintenance tracking arrives in Stage 4 (Pro)." />
+                  <EmptyState
+                    compact
+                    icon={Wrench}
+                    title="No maintenance recorded"
+                    description={maintAllowed ? "Record inspections, repairs and replacements for this aircraft." : "Maintenance tracking is part of FlightDesk Pro."}
+                  />
+                )}
+                {p.maintenance.length > 6 && (
+                  <Link href={`/app/maintenance?view=all&drone=${drone.id}`} className="mt-3 inline-block text-[13px] text-[#8fb3ff] hover:text-cyan">
+                    View all {p.maintenance.length}
+                  </Link>
                 )}
               </CardContent>
             </Card>
@@ -156,21 +195,39 @@ export default async function DroneProfilePage({ params, searchParams }: PagePro
               <CardHeader>
                 <div>
                   <CardTitle>Batteries</CardTitle>
-                  <CardDescription>Associated with this aircraft</CardDescription>
+                  <CardDescription>Cycles and condition as you recorded them</CardDescription>
                 </div>
+                {canBatt && (
+                  <Button asChild variant="secondary" size="sm">
+                    <Link href={`/app/batteries/new?drone=${drone.id}`}>
+                      <Plus /> Add
+                    </Link>
+                  </Button>
+                )}
               </CardHeader>
               <CardContent>
                 {p.batteries.length ? (
-                  <ul className="space-y-2 text-[13px]">
-                    {p.batteries.map((b) => (
-                      <li key={b.id} className="flex justify-between">
-                        <span>{b.label}</span>
-                        <span className="text-muted">{b.charge_cycles} cycles</span>
-                      </li>
-                    ))}
+                  <ul className="divide-y divide-line">
+                    {p.batteries.map((b) => {
+                      const c = conditionMeta(b.condition);
+                      return (
+                        <li key={b.id}>
+                          <Link href={`/app/batteries/${b.id}`} className="flex items-center gap-2 py-2 text-[13px] hover:text-ink">
+                            <span className="min-w-0 flex-1 truncate">{b.label}</span>
+                            <span className="tabular-nums text-muted">{b.charge_cycles} cycles</span>
+                            <Badge tone={c.tone}>{c.label}</Badge>
+                          </Link>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
-                  <EmptyState compact icon={BatteryCharging} title="No batteries linked" description="Battery management arrives in Stage 4 (Pro)." />
+                  <EmptyState
+                    compact
+                    icon={BatteryCharging}
+                    title="No batteries linked"
+                    description={battAllowed ? "Add batteries to track their cycles and condition with this aircraft." : "Battery management is part of FlightDesk Pro."}
+                  />
                 )}
               </CardContent>
             </Card>
@@ -179,11 +236,40 @@ export default async function DroneProfilePage({ params, searchParams }: PagePro
             <CardHeader>
               <div>
                 <CardTitle>Documents</CardTitle>
-                <CardDescription>Manuals, insurance, certificates</CardDescription>
+                <CardDescription>Manuals, insurance, certificates and records for this aircraft</CardDescription>
               </div>
+              {canDocs && (
+                <div className="flex gap-2">
+                  <FileUpload link={{ drone_id: drone.id }} label="Upload" />
+                  <Button asChild variant="secondary" size="sm">
+                    <Link href={`/app/documents/new?drone=${drone.id}`}>
+                      <Plus /> New
+                    </Link>
+                  </Button>
+                </div>
+              )}
             </CardHeader>
             <CardContent>
-              <EmptyState compact icon={FileText} title="No documents yet" description="Attaching documents to aircraft arrives with the documents module in Stage 4." />
+              {docs.length ? (
+                <ul className="divide-y divide-line">
+                  {docs.map((d) => (
+                    <li key={d.id}>
+                      <Link href={`/app/documents/${d.id}`} className="flex items-center gap-2 py-2 text-[13px] hover:text-ink">
+                        {d.file_path ? <Paperclip className="size-4 shrink-0 text-subtle" /> : <FileText className="size-4 shrink-0 text-subtle" />}
+                        <span className="min-w-0 flex-1 truncate">{d.title}</span>
+                        <span className="text-muted">{d.file_path ? "File" : docKindLabel(d.kind)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState
+                  compact
+                  icon={FileText}
+                  title="No documents yet"
+                  description={docsAllowed ? "Upload files or create documents linked to this aircraft." : "Documents and file storage are part of FlightDesk Professional."}
+                />
+              )}
             </CardContent>
           </Card>
         </div>

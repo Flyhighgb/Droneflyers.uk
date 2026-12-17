@@ -78,7 +78,7 @@ export function DroneForm({ drone, specs, imageUrl, disabled }: { drone?: Drone;
           <Input id="takeoff_mass_g" name="takeoff_mass_g" type="number" inputMode="numeric" min={1} value={mass} onChange={(ev) => setMass(ev.target.value)} disabled={disabled} />
         </Field>
         <Field label="Class mark" htmlFor="class_mark" error={e("class_mark")}>
-          <NativeSelect id="class_mark" name="class_mark" defaultValue={v("class_mark", drone?.class_mark)} disabled={disabled}>
+          <NativeSelect key={v("class_mark", drone?.class_mark)} id="class_mark" name="class_mark" defaultValue={v("class_mark", drone?.class_mark)} disabled={disabled}>
             <option value="">Not set</option>
             {CLASS_MARKS.map((c) => (
               <option key={c.value} value={c.value}>

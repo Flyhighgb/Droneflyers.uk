@@ -7,7 +7,7 @@ import type { ChecklistItem } from "@/lib/missions";
 import { safe } from "./logbook";
 
 /** A4 portrait document writer with simple flowing text. */
-class Writer {
+export class Writer {
   page!: PDFPage;
   y = 0;
   readonly W = 595.28;
