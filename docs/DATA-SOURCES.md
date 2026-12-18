@@ -96,3 +96,26 @@ Calculated locally from the standard solar-position equations (`src/lib/sun.ts`)
 ## Maps
 
 **MapLibre GL** with **OpenFreeMap** tiles (OpenStreetMap data, attribution shown on the map). No key needed. Set `NEXT_PUBLIC_MAP_STYLE_URL` to use another style, such as MapTiler or OS Maps. The map is a basemap only: it never draws airspace. The MapLibre web worker is copied to `public/vendor/` by `scripts/copy-maplibre-worker.mjs`, which runs on install, dev and build.
+
+
+## Official UK drone zones (NATS)
+
+FlightDesk loads the NATS "UAS Airspace Restrictions" digital dataset (UK AIP
+ENR 5.1): aerodrome Flight Restriction Zones, prisons and other UAS
+restriction zones, danger and prohibited areas. It is free, needs no account,
+and is published every 28 days (AIRAC) at
+https://nats-uk.ead-it.com/cms-nats/opencms/en/Publications/digital-datasets/
+
+- Terms: NATS AIS terms and conditions. Allowed inside a paid product when
+  materially transformed into a value-added service (our map and flight
+  checker); the raw files must not be resold or redistributed. The operator is
+  responsible for accuracy and currency and indemnifies NATS against claims
+  relating to the product. Accepted by the owner on 2026-12-18.
+- Loader: `deploy/refresh-nats-airspace.sh`, installed on the server as
+  `/usr/local/bin/flightdesk-refresh-nats` and run daily at 06:15 from
+  `/etc/cron.d/flightdesk-nats`. It picks the newest dataset already in force,
+  checks NATS's SHA-256, converts it with `convert-airspace.mjs nats` and
+  imports it. A cycle stays loaded until the next one replaces it.
+- Categories: EGP prohibited, EGD danger, EGRnUnnnX aerodrome FRZ part,
+  other EGR restricted. Heights are read from each zone (AMSL and flight-level
+  lower limits are lowered conservatively, as for openAIP).
