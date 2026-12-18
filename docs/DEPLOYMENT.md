@@ -28,6 +28,17 @@ Copy `.env.example` to `.env` and fill it in. `NEXT_PUBLIC_*` values are built i
 | `SMTP_URL` (or `SMTP_HOST`…), `EMAIL_FROM` | Reminder emails |
 | `CRON_SECRET` | 32+ random characters, protects the scheduled job |
 
+### Self-hosted weather (Open-Meteo)
+
+`docker-compose.override.yml` on the production server adds a `weather` service (`ghcr.io/open-meteo/open-meteo`) that reads forecast data on demand from Open-Meteo's open-data bucket (`REMOTE_DATA_DIRECTORY=https://openmeteo.s3.amazonaws.com/data/`, CC BY 4.0) and keeps a local disk cache (`CACHE_SIZE`). No API key or paid plan is needed. Point the app at it with:
+
+```
+WEATHER_PROVIDER=open-meteo
+OPEN_METEO_URL=http://weather:8080/v1/forecast
+```
+
+The first forecast for a new area can take 5 to 10 seconds while data is fetched; repeat requests nearby are fast. The service is only reachable inside the Docker network.
+
 ## 3. Run the app
 
 ```bash

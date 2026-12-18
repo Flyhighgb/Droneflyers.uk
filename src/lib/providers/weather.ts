@@ -22,7 +22,9 @@ export type ForecastResult = { ok: true; forecast: Forecast } | { ok: false; rea
 
 /** Cached for 15 minutes; the response's Date header gives the true retrieval time. */
 async function getJson(url: string): Promise<{ body: OpenMeteoResponse; retrievedAt: Date }> {
-  const res = await fetch(url, { next: { revalidate: 900 }, signal: AbortSignal.timeout(8000) });
+  // A self-hosted Open-Meteo reading remote open data can take several seconds
+  // for a place nobody has asked about yet, so it gets a longer timeout.
+  const res = await fetch(url, { next: { revalidate: 900 }, signal: AbortSignal.timeout(process.env.OPEN_METEO_URL ? 25_000 : 8_000) });
   const body = (await res.json().catch(() => null)) as OpenMeteoResponse | null;
   if (!res.ok || !body) throw new Error(body?.reason ?? `Open-Meteo ${res.status}`);
   const date = Date.parse(res.headers.get("date") ?? "");
