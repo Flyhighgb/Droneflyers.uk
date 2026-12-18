@@ -44,6 +44,16 @@ To keep costs down, FlightDesk can load two free airspace datasets instead of a 
 
 **What stays unsolved for free:** NOTAMs. NATS publishes them through its pre-flight information service, but there is no free feed licensed for automated reuse that we could confirm. Without NOTAM data the checker still says **Live checks unavailable** for NOTAMs and never reports "no restriction" overall. Pilots must check NOTAMs themselves (the briefing says so).
 
+### Drone zones on the map
+
+Once airspace data is loaded, every map in the app (Flight checker, briefings, missions and the **Drone zones map** page at `/app/drone-zones`) draws the zones from the same `airspace_data` table, via `GET /api/airspace?bbox=west,south,east,north` (signed-in users only; `src/lib/aviation/zones.ts`):
+
+- **Red:** Flight Restriction Zones, prohibited, restricted, danger and temporary restricted areas.
+- **Amber:** control zones, aerodrome traffic zones and temporary reserved areas.
+- **Grey:** other airspace.
+
+Tapping a zone shows its name, type, height limits and source. The same freshness rule applies as for checks: stale or missing data is never drawn, and the key says why. Areas with no zone are never shown as "clear", and NOTAMs are not drawn. Zones load from zoom level 7 upwards (about a county at a time). The demo workspace shows made-up `SAMPLE` zones in the Peak District.
+
 ### How licensed data gets into FlightDesk (Stage 3)
 
 Load data with the import script (it uses the server-only secret key):
@@ -85,4 +95,27 @@ Calculated locally from the standard solar-position equations (`src/lib/sun.ts`)
 
 ## Maps
 
-**MapLibre GL** with **OpenFreeMap** tiles (OpenStreetMap data, attribution shown on the map). No key needed. Set `NEXT_PUBLIC_MAP_STYLE_URL` to use another style, such as MapTiler or OS Maps. Every map draws airspace zones from the imported data (`/api/airspace`, same freshness rule as the flight checker): red for restrictive categories, amber for other airspace, with source and AIRAC cycle, plus a note that an empty area is not permission to fly. Out-of-date data is not drawn. NOTAMs are not drawn. The Airspace Map page (`/app/airspace`) shows them full-size. The MapLibre web worker is copied to `public/vendor/` by `scripts/copy-maplibre-worker.mjs`, which runs on install, dev and build.
+**MapLibre GL** with **OpenFreeMap** tiles (OpenStreetMap data, attribution shown on the map). No key needed. Set `NEXT_PUBLIC_MAP_STYLE_URL` to use another style, such as MapTiler or OS Maps. Every map draws the drone zones described above (see "Drone zones on the map"). The MapLibre web worker is copied to `public/vendor/` by `scripts/copy-maplibre-worker.mjs`, which runs on install, dev and build.
+
+
+## Official UK drone zones (NATS)
+
+FlightDesk loads the NATS "UAS Airspace Restrictions" digital dataset (UK AIP
+ENR 5.1): aerodrome Flight Restriction Zones, prisons and other UAS
+restriction zones, danger and prohibited areas. It is free, needs no account,
+and is published every 28 days (AIRAC) at
+https://nats-uk.ead-it.com/cms-nats/opencms/en/Publications/digital-datasets/
+
+- Terms: NATS AIS terms and conditions. Allowed inside a paid product when
+  materially transformed into a value-added service (our map and flight
+  checker); the raw files must not be resold or redistributed. The operator is
+  responsible for accuracy and currency and indemnifies NATS against claims
+  relating to the product. Accepted by the owner on 2026-12-18.
+- Loader: `deploy/refresh-nats-airspace.sh`, installed on the server as
+  `/usr/local/bin/flightdesk-refresh-nats` and run daily at 06:15 from
+  `/etc/cron.d/flightdesk-nats`. It picks the newest dataset already in force,
+  checks NATS's SHA-256, converts it with `convert-airspace.mjs nats` and
+  imports it. A cycle stays loaded until the next one replaces it.
+- Categories: EGP prohibited, EGD danger, EGRnUnnnX aerodrome FRZ part,
+  other EGR restricted. Heights are read from each zone (AMSL and flight-level
+  lower limits are lowered conservatively, as for openAIP).

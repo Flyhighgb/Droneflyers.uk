@@ -13,6 +13,8 @@
  *   # NATS "UAS Airspace Restrictions" KML (ENR 5.1, AIRAC cycle). Check the
  *   # NATS terms for your use before importing.
  *   node scripts/convert-airspace.mjs kml uas-restrictions.kml --category FRZ > airspace.geojson
+ *   # The full NATS dataset (all ENR 5.1 zones, heights read from each zone):
+ *   node scripts/convert-airspace.mjs nats eaip3d-YYYY-MM-DD.kml > airspace.geojson
  *
  * Then: npm run import:aviation -- airspace airspace.geojson --source "openAIP (community data)" --licence "CC BY-NC 4.0" ...
  *
@@ -179,6 +181,68 @@ export function convertKml(xml, { category = "FRZ", lowerM, upperM } = {}) {
   return { type: "FeatureCollection", features, skipped };
 }
 
+/**
+ * NATS "UAS Airspace Restrictions" dataset (UK AIP ENR 5.1, KML inside a KMZ).
+ * Each Placemark is named "<designator> <NAME>"; the description holds the
+ * published limits ("Upper limit: 400 FT AGL", "Lower limit: SFC").
+ *   EGP...            prohibited area
+ *   EGD...            danger area
+ *   EGR<n>U<nnn><X>   aerodrome Flight Restriction Zone part (runway end, boundary)
+ *   EGR<n>U<nnn>      other UAS restriction zone (prisons, ports, ...), or an FRZ when named so
+ *   EGR...            restricted area
+ */
+export function natsCategory(name) {
+  const code = String(name).trim().split(/\s+/)[0].toUpperCase();
+  if (code.startsWith("EGP")) return "PROHIBITED";
+  if (code.startsWith("EGD")) return "DANGER";
+  if (/^EGR\d*U\d+[A-Z]$/.test(code) || /\bFRZ\b/i.test(name)) return "FRZ";
+  return "RESTRICTED";
+}
+
+/** Published NATS limit text → metres above ground, conservative for the side (as openAipLimit). */
+export function natsLimit(text, side) {
+  const t = String(text ?? "").trim().toUpperCase();
+  if (!t || t === "SFC" || t === "GND") return null;
+  if (t === "UNL") return null;
+  let m = t.match(/^FL\s*(\d+)/);
+  if (m) {
+    const metres = Number(m[1]) * 100 * FT;
+    if (side === "upper") return Math.round(metres);
+    const agl = metres - UK_MAX_TERRAIN_M - FL_PRESSURE_MARGIN_M;
+    return agl > 0 ? Math.round(agl) : null;
+  }
+  m = t.match(/^([\d,.]+)\s*FT\s*(AGL|ALT|AMSL|MSL)?/);
+  if (!m) return null;
+  const metres = Number(m[1].replace(/,/g, "")) * FT;
+  if (m[2] === "AGL") return side === "lower" && metres <= 0 ? null : Math.round(metres);
+  if (side === "upper") return Math.round(metres);
+  const agl = metres - UK_MAX_TERRAIN_M;
+  return agl > 0 ? Math.round(agl) : null;
+}
+
+export function convertNatsKml(xml) {
+  const base = convertKml(xml, { category: "OTHER" });
+  const descriptions = new Map();
+  for (const [, body] of xml.matchAll(/<Placemark\b[^>]*>([\s\S]*?)<\/Placemark>/g)) {
+    const name = decodeXml(body.match(/<name>([\s\S]*?)<\/name>/)?.[1] ?? "");
+    descriptions.set(name, decodeXml(body.match(/<description>([\s\S]*?)<\/description>/)?.[1] ?? ""));
+  }
+  for (const f of base.features) {
+    const name = f.properties.name;
+    const desc = descriptions.get(name) ?? "";
+    const upper = natsLimit(desc.match(/Upper limit:\s*([^<\n]+)/i)?.[1], "upper");
+    const lower = natsLimit(desc.match(/Lower limit:\s*([^<\n]+)/i)?.[1], "lower");
+    f.properties = {
+      category: natsCategory(name),
+      name,
+      ...(lower != null ? { lower_limit_m: lower } : {}),
+      ...(upper != null ? { upper_limit_m: upper } : {}),
+      source_ref: `nats:${name.split(/\s+/)[0]}`,
+    };
+  }
+  return base;
+}
+
 async function fetchOpenAip(country) {
   const key = process.env.OPENAIP_API_KEY;
   if (!key) throw new Error("Set OPENAIP_API_KEY (free from openaip.net) to fetch, or pass a saved response file.");
@@ -207,11 +271,13 @@ async function main() {
     const country = flag(argv, "fetch");
     const input = country ? await fetchOpenAip(country) : JSON.parse(readFileSync(file, "utf8"));
     out = convertOpenAip(input);
+  } else if (kind === "nats" && file) {
+    out = convertNatsKml(readFileSync(file, "utf8"));
   } else if (kind === "kml" && file) {
     const num = (v) => (v == null ? undefined : Number(v));
     out = convertKml(readFileSync(file, "utf8"), { category: flag(argv, "category") ?? "FRZ", lowerM: num(flag(argv, "lower-m")), upperM: num(flag(argv, "upper-m")) });
   } else {
-    console.error("Usage: convert-airspace.mjs openaip <file> | openaip --fetch GB | kml <file> [--category FRZ] [--lower-m 0] [--upper-m 120]");
+    console.error("Usage: convert-airspace.mjs openaip <file> | openaip --fetch GB | nats <file.kml> | kml <file> [--category FRZ] [--lower-m 0] [--upper-m 120]");
     process.exit(2);
   }
   const { skipped, ...fc } = out;
