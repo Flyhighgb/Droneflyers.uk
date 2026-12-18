@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { PageBody, PageHeader } from "@/components/app/page-header";
 import { getWorkspace } from "@/lib/workspace";
-import { getPlan, formatPrice } from "@/lib/plans";
+import { BETA_ALL_FEATURES_FREE, getPlan, formatPrice, planLabel } from "@/lib/plans";
 import { DeleteAccount, NotificationPrefsForm, PasswordForm, ProfileForm } from "./forms";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -71,18 +71,18 @@ export default async function SettingsPage() {
           <PasswordForm disabled={demo} />
         </Section>
 
-        <Section id="plan" title="Plan and billing" description="Your current subscription." aside={<Badge tone="brand">{plan.name}</Badge>}>
+        <Section id="plan" title="Plan and billing" description="Your current subscription." aside={<Badge tone="brand">{planLabel(ws.tier)}</Badge>}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-[24px] font-semibold tabular-nums">
-                {formatPrice(plan.monthly)}
-                <span className="ml-1 text-[13px] font-normal text-muted">{plan.monthly ? "/ month" : ""}</span>
+                {BETA_ALL_FEATURES_FREE ? "£0" : formatPrice(plan.monthly)}
+                <span className="ml-1 text-[13px] font-normal text-muted">{!BETA_ALL_FEATURES_FREE && plan.monthly ? "/ month" : ""}</span>
               </p>
-              <p className="mt-1 text-[13px] text-muted">{plan.features.slice(0, 3).join(" · ")}</p>
+              <p className="mt-1 text-[13px] text-muted">{BETA_ALL_FEATURES_FREE ? "Every feature is free while FlightDesk is in beta." : plan.features.slice(0, 3).join(" · ")}</p>
               {ws.subscription?.status === "past_due" && <p className="mt-2 text-[13px] text-caution">Your last payment failed. Please update your payment method.</p>}
             </div>
             <Button asChild variant="secondary">
-              <Link href="/app/settings/billing">{ws.tier === "free" ? "Upgrade" : "Plan and billing"}</Link>
+              <Link href="/app/settings/billing">{ws.tier === "free" && !BETA_ALL_FEATURES_FREE ? "Upgrade" : "Plan and billing"}</Link>
             </Button>
           </div>
         </Section>

@@ -4,7 +4,7 @@ import { SignupForm } from "./signup-form";
 import { AuthUnavailable } from "@/components/app/auth-unavailable";
 import { FormMessage } from "@/components/ui/form-message";
 import { isSupabaseConfigured } from "@/lib/env";
-import { getPlan } from "@/lib/plans";
+import { BETA_ALL_FEATURES_FREE, getPlan } from "@/lib/plans";
 import type { PlanTier } from "@/lib/supabase/types";
 
 export const metadata: Metadata = { title: "Create your account" };
@@ -13,7 +13,7 @@ const PAID: PlanTier[] = ["pro", "professional", "teams"];
 
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
   const sp = await searchParams;
-  const plan = typeof sp.plan === "string" && PAID.includes(sp.plan as PlanTier) ? getPlan(sp.plan as PlanTier) : null;
+  const plan = !BETA_ALL_FEATURES_FREE && typeof sp.plan === "string" && PAID.includes(sp.plan as PlanTier) ? getPlan(sp.plan as PlanTier) : null;
   const interval = sp.interval === "year" ? "year" : "month";
   const next = plan ? `/app/settings/billing?plan=${plan.tier}&interval=${interval}` : undefined;
   return (

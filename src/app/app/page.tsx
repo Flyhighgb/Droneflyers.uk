@@ -29,7 +29,7 @@ import { QuickCheckForm } from "@/components/dashboard/quick-check";
 import { WeatherWidget } from "@/components/dashboard/weather-widget";
 import { getWorkspace } from "@/lib/workspace";
 import { activityByDrone, flightsByWeek, getDashboardData, hoursByMonth, totals } from "@/lib/data/dashboard";
-import { getPlan } from "@/lib/plans";
+import { getPlan, planLabel } from "@/lib/plans";
 import { cn, formatDuration } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -85,7 +85,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/app">)
       <PageHeader
         eyebrow={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="brand">{plan.name}</Badge>
+            <Badge tone="brand">{planLabel(ws.tier)}</Badge>
             {isSample && <DataBadge mode="demo" />}
           </div>
         }

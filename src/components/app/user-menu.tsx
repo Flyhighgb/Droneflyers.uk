@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/ui/misc";
-import { getPlan } from "@/lib/plans";
+import { planLabel } from "@/lib/plans";
 import { useShell } from "./shell-context";
 
 export function UserMenu() {
@@ -28,7 +28,7 @@ export function UserMenu() {
         <DropdownMenuLabel className="pb-2.5">
           <p className="truncate text-[13.5px] font-medium text-ink">{shell.user.name}</p>
           <p className="truncate text-[12px] text-muted">{shell.user.email}</p>
-          <p className="mt-2 inline-flex rounded-full border border-brand/30 bg-brand-soft px-2 py-0.5 text-[11px] text-[#a9c3ff]">{getPlan(shell.tier).name}</p>
+          <p className="mt-2 inline-flex rounded-full border border-brand/30 bg-brand-soft px-2 py-0.5 text-[11px] text-[#a9c3ff]">{planLabel(shell.tier)}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

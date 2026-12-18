@@ -9,7 +9,7 @@ import { FormMessage } from "@/components/ui/form-message";
 import { PageBody, PageHeader } from "@/components/app/page-header";
 import { getWorkspace } from "@/lib/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { PLANS, formatPrice, getPlan } from "@/lib/plans";
+import { BETA_ALL_FEATURES_FREE, PLANS, formatPrice, getPlan } from "@/lib/plans";
 import { billingMissing } from "@/lib/billing/prices";
 import { formatUkTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/sett
       <PageHeader
         eyebrow={<Link href="/app/settings" className="hover:text-ink">Settings</Link>}
         title="Plan and billing"
-        description="Choose a plan, change it or cancel at any time. Payments are handled by Stripe; FlightDesk never sees your card details."
+        description={BETA_ALL_FEATURES_FREE ? "FlightDesk is free while it's in beta." : "Choose a plan, change it or cancel at any time. Payments are handled by Stripe; FlightDesk never sees your card details."}
       />
       <div className="mt-6 space-y-4">
         {error && <FormMessage tone="error">{error}</FormMessage>}
@@ -80,7 +80,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/sett
           </FormMessage>
         )}
         {sp.checkout === "cancelled" && <FormMessage tone="info">Checkout was cancelled. Nothing was charged.</FormMessage>}
-        {disabledReason && <FormMessage tone="info">{disabledReason}</FormMessage>}
+        {disabledReason && !BETA_ALL_FEATURES_FREE && <FormMessage tone="info">{disabledReason}</FormMessage>}
 
         <Card>
           <CardHeader>
@@ -89,7 +89,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/sett
               <CardDescription>{ws.organisation?.name ?? "Your workspace"}</CardDescription>
             </div>
             <div className="flex gap-2">
-              <Badge tone="brand">{plan.name}</Badge>
+              <Badge tone="brand">{BETA_ALL_FEATURES_FREE && !hasPaid ? "Free beta" : plan.name}</Badge>
               {status && ws.tier !== "free" && <Badge tone={status.tone}>{status.label}</Badge>}
             </div>
           </CardHeader>
@@ -97,8 +97,8 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/sett
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1.5 text-[13.5px] text-muted">
                 <p className="text-[24px] font-semibold tabular-nums text-ink">
-                  {formatPrice(sub?.billing_interval === "year" ? plan.annual : plan.monthly)}
-                  <span className="ml-1 text-[13px] font-normal text-muted">{plan.monthly ? (sub?.billing_interval === "year" ? "/ year" : "/ month") : "forever"}</span>
+                  {BETA_ALL_FEATURES_FREE && !hasPaid ? "£0" : formatPrice(sub?.billing_interval === "year" ? plan.annual : plan.monthly)}
+                  <span className="ml-1 text-[13px] font-normal text-muted">{BETA_ALL_FEATURES_FREE && !hasPaid ? "during the beta" : plan.monthly ? (sub?.billing_interval === "year" ? "/ year" : "/ month") : "forever"}</span>
                 </p>
                 {sub?.complimentary && <p>This plan was granted by DroneFlyers and isn&apos;t billed.</p>}
                 {hasPaid && sub?.current_period_end && (
@@ -121,7 +121,11 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/sett
           </CardContent>
         </Card>
 
-        {hasPaid ? (
+        {BETA_ALL_FEATURES_FREE && !hasPaid ? (
+          <FormMessage tone="info">
+            FlightDesk is in free beta, so every feature is unlocked for you at no cost. Paid plans are coming later. We&apos;ll tell you well in advance, and nothing will be charged unless you choose a plan.
+          </FormMessage>
+        ) : hasPaid ? (
           <FormMessage tone="info">To switch plan, change billing interval, update your card, download invoices or cancel, use Manage billing above.</FormMessage>
         ) : (
           <section aria-labelledby="choose-plan">
@@ -182,7 +186,11 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/sett
         )}
 
         <div className="rounded-lg border border-line bg-surface-2/60 px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
+          {BETA_ALL_FEATURES_FREE ? (
+            <p>During the beta you can use everything for free. When paid plans launch you&apos;ll be able to stay on Free Flyer or choose a paid plan. Your records are never deleted either way.</p>
+          ) : (
           <p>Paid plans renew automatically until you cancel. If you cancel, you keep your plan until the end of the period you paid for. When a plan ends nothing is deleted: your records stay readable, and you can&apos;t add new items in modules your plan no longer includes.</p>
+          )}
           <p className="mt-2">
             Questions about billing? Email <a className="text-[#8fb3ff] hover:text-cyan" href="mailto:support@droneflyers.uk">support@droneflyers.uk</a>. See our <Link className="text-[#8fb3ff] hover:text-cyan" href="/legal/terms">terms</Link>.
           </p>

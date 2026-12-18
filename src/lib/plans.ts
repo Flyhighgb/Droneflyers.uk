@@ -32,6 +32,19 @@ export interface Plan {
   features: string[];
 }
 
+/**
+ * Free beta. While true, the public site shows paid plans as "coming soon"
+ * and every account gets every feature. The database enforces the same thing
+ * through public.beta_all_features() (platform_settings 'beta_all_features');
+ * switch both off together when paid plans launch.
+ */
+export const BETA_ALL_FEATURES_FREE = true;
+
+/** Name to show for the user's current plan. */
+export function planLabel(tier: PlanTier): string {
+  return BETA_ALL_FEATURES_FREE ? "Free beta" : getPlan(tier).name;
+}
+
 const ANNUAL_MONTHS_CHARGED = 10; // two months free on annual billing (proposal)
 
 function annual(monthly: number) {

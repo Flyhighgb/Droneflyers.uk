@@ -15,6 +15,7 @@ import { HeroPreview } from "@/components/marketing/hero-preview";
 import { InteractivePreview } from "@/components/marketing/interactive-preview";
 import { FeatureVisual } from "@/components/marketing/feature-visual";
 import { PricingTable } from "@/components/marketing/pricing-table";
+import { BETA_ALL_FEATURES_FREE } from "@/lib/plans";
 import { Faq, faqJsonLd } from "@/components/marketing/faq";
 import { Container, Eyebrow, JsonLd, SectionHeading } from "@/components/marketing/section";
 import { FEATURES } from "@/lib/content/features";
@@ -146,8 +147,8 @@ export default function HomePage() {
           <SectionHeading
             align="center"
             eyebrow="Pricing"
-            title="Start free. Upgrade when you fly more."
-            description="One platform for recreational pilots and commercial operators. Features unlock with your plan."
+            title={BETA_ALL_FEATURES_FREE ? "Free while we're in beta." : "Start free. Upgrade when you fly more."}
+            description={BETA_ALL_FEATURES_FREE ? "One platform for recreational pilots and commercial operators. Every feature is free during the beta." : "One platform for recreational pilots and commercial operators. Features unlock with your plan."}
           />
           <div className="mt-12">
             <PricingTable />
