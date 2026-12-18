@@ -95,7 +95,7 @@ Calculated locally from the standard solar-position equations (`src/lib/sun.ts`)
 
 ## Maps
 
-**MapLibre GL** with **OpenFreeMap** tiles (OpenStreetMap data, attribution shown on the map). No key needed. Set `NEXT_PUBLIC_MAP_STYLE_URL` to use another style, such as MapTiler or OS Maps. The map is a basemap only: it never draws airspace. The MapLibre web worker is copied to `public/vendor/` by `scripts/copy-maplibre-worker.mjs`, which runs on install, dev and build.
+**MapLibre GL** with **OpenFreeMap** tiles (OpenStreetMap data, attribution shown on the map). No key needed. Set `NEXT_PUBLIC_MAP_STYLE_URL` to use another style, such as MapTiler or OS Maps. Every map draws the drone zones described above (see "Drone zones on the map"). The MapLibre web worker is copied to `public/vendor/` by `scripts/copy-maplibre-worker.mjs`, which runs on install, dev and build.
 
 
 ## Official UK drone zones (NATS)

@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { Map as MlMap, Marker, MapGeoJSONFeature } from "maplibre-gl";
-import { MapPinOff } from "lucide-react";
+import { Layers, MapPinOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AirspaceLegend, type AirspaceState } from "./airspace-legend";
 import { ZONE_COLOURS, ZONE_LEVEL_COPY, type ZoneLevel, type ZoneProperties } from "@/lib/aviation/zones";
@@ -52,6 +52,7 @@ export function FlightMap({
   const [ready, setReady] = useState(false);
   const [zones, setZones] = useState<AirspaceState>({ kind: "loading" });
   const [legendOpen, setLegendOpen] = useState(true);
+  const [showZones, setShowZones] = useState(true);
   const initial = useRef(initialView);
   const cooperative = useRef(cooperativeGestures);
 
@@ -214,10 +215,28 @@ export function FlightMap({
     };
   }, [airspace, ready]);
 
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !m.getLayer("airspace-fill")) return;
+    for (const l of ["airspace-fill", "airspace-line"]) m.setLayoutProperty(l, "visibility", showZones ? "visible" : "none");
+  }, [showZones, ready, zones]);
+
   return (
     <div className={cn("relative overflow-hidden rounded-xl border border-line bg-surface-2", className)}>
       <div ref={el} className="h-full w-full" aria-label={onPick ? "Map. Click to choose a point." : "Map of the selected location"} role="region" />
-      {airspace && ready && !failed && <AirspaceLegend state={zones} open={legendOpen} onOpenChange={setLegendOpen} />}
+      {airspace && ready && !failed && (
+        <>
+          <button
+            type="button"
+            onClick={() => setShowZones((v) => !v)}
+            aria-pressed={showZones}
+            className="absolute left-2 top-2 z-10 inline-flex items-center gap-1.5 rounded-md border border-black/10 bg-white/95 px-2 py-1 text-[11.5px] font-medium text-slate-800 shadow-sm hover:bg-white"
+          >
+            <Layers className="size-3.5" aria-hidden /> Drone zones {showZones ? "on" : "off"}
+          </button>
+          <AirspaceLegend state={showZones ? zones : { kind: "unavailable", reason: "switched off. Turn them on to see where you can't fly." }} open={legendOpen} onOpenChange={setLegendOpen} />
+        </>
+      )}
       {failed && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-2 p-4 text-center text-[13px] text-muted">
           <MapPinOff className="size-5 text-subtle" />

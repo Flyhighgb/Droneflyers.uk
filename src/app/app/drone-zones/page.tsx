@@ -37,7 +37,7 @@ export default async function DroneZonesPage() {
       )}
       {demo && (
         <p className="mt-4 rounded-xl border border-demo/30 bg-demo-soft px-4 py-3 text-[13px] leading-relaxed text-ink-2">
-          This demo shows made-up sample zones in the Peak District so you can see how the map works. Once official NATS and openAIP data is loaded, the map shows real zones across the UK.
+          This demo shows made-up sample zones in the Peak District so you can see how the map works. On the live site the map shows the official NATS zones across the UK.
         </p>
       )}
 
